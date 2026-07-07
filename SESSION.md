@@ -1,0 +1,251 @@
+# Let Die Ride Session Memory
+
+## Current Objective
+
+Rework Let Die Ride into a deeper Steam-ready dice roguelike loop with boosts, relic loadout, hand playbook, route shops, boss prep, dice bench, economy texture, full UI integration, and e2e visual testing.
+
+## Current Phase
+
+Phase 6/6 — Local release-candidate verification. The major UI/UX systems are implemented; remaining work is external Steam release evidence, final assets, and native cross-platform launch checks.
+
+## Completed This Session
+
+- Created active long-running goal.
+- Loaded roadmap, parallel-agent, and redesign skills.
+- Spawned three sidecar explorer agents:
+  - Boost/relic/reroll architecture.
+  - UI/shop routing/flow architecture.
+  - persistence/testing/release readiness.
+- Confirmed Claude Code CLI exists and supports `--model fable`.
+- Re-tried Fable after user approved `medium`; CLI still returns `Not logged in · Please run /login`, so no Fable pass was available from this machine session.
+- Created `docs/ROADMAP.md`.
+- Created `CLAUDE.md`.
+- Created `SESSION.md`.
+- Folded in sidecar and Fable findings:
+  - Hand playbook needs felt decisions despite auto-solver.
+  - Route shops need an explicit seeded-RNG contract.
+  - Boosts need both save-reroll and spend-reroll archetypes.
+  - Steam builds need updater gating and safer save loading.
+- Added `functions/score_context.lua`.
+- Added `objects/boost.lua` and `content/boosts.lua`.
+- Added boost tray/use flow on the round screen.
+- Added relic shelf/loadout fields and basic shop swapping.
+- Added save version 4 fields for boosts and relic shelf/loadout.
+- Fixed inactive relics being treated as unowned by the shop.
+- Fixed Lucky Penny-style earn relics being accidentally consumed during scoring.
+- Fixed interest earnings ignoring `interest_cap`.
+- Added first new relic-loadout content: Calm Core, Last Chance, Clampdown, Sticker Album, Boost Rig, and Greedy Ledger.
+- Extracted shared preview/final scoring into `functions/round_scoring.lua`.
+- Fixed Echo-style post-ability values being ignored by scoring.
+- Added named additive score sources so boosts like Cash Out can show their source.
+- Lowered one-shot boost prices so they appear in early-run decisions.
+- Added F1/F2 boost slot activation for keyboard testing and accessibility.
+- Added in-round resume mode for saved dice/reroll/active-boost state plus serializable boss context.
+- Added `tests/system_smoke.lua` for boost, relic, migration, save, and Echo scoring checks.
+- Ran full Lua syntax check after Phase 1 slices.
+- Ran `make love`.
+- Visually tested title, seed setup, round, result, shop, boost purchase, boost tray, and F1 boost use at large size.
+- Visually tested round and shop at minimum window size.
+- Started Phase 2:
+  - Added Dice/Stickers/Boosts/Relics/Training route tabs to the shop header.
+  - Added filtered Boosts/Stickers/Relics middle-column views.
+  - Added boost tray and active relic shelf context in the routed shop panel.
+  - Mapped filtered route buys back to the underlying shop inventory.
+  - Added number-key route switching in code.
+- Visually verified the Boosts route at minimum window size.
+- Hardened save loading by evaluating saved chunks with an empty environment where supported.
+- Added initial updater gating for Steam/no-updater launches via `--steam`, `--no-updater`, or `LET_DIE_RIDE_DISABLE_UPDATER=1`; later hardened this so updater checks are opt-in by default.
+- Added a dev-menu Boosts tab for one-click boost tray setup.
+- Updated dev-menu item grants to use relic shelf/loadout state instead of only active item slots.
+- Started Phase 3 dice bench:
+  - Added active dice slots, bench slots, and bench/unbench/swap helpers.
+  - Active dice remain `player.dice_pool`; benched dice live in `player.dice_bench`.
+  - Replacing an active die now benches the old die when there is room.
+  - Replacing a benched die directly replaces that bench slot.
+  - Extra-die purchases now use total owned capacity and route through `Player:addDie`.
+  - The shop top shelf shows active dice and a bench row.
+  - Active and bench dice can both receive stickers and be replacement targets.
+  - Save version 5 persists active dice slots, bench slots, and bench dice.
+  - Game-over recap now separates active dice from bench dice and lists stickers from both.
+  - Dev menu dice/sticker tools now understand basic active-vs-bench targets.
+- Fixed `Sticker:clone()` compatibility on newer Lua by using `table.unpack`.
+- Fixed Sticker Album counting keyed sticker tables as zero.
+- Added smoke tests for bench flow, scoring exclusion, replacement preservation, and bench save/load.
+- Added launch-only visual-test flags:
+  - `--visual-shop-bench`
+  - `--visual-round-bench`
+  - `--visual-game-over-bench`
+- Installed Homebrew `cliclick` for local visual testing, but it does not have Accessibility permission, so direct clicks are unreliable. Used launch flags plus screenshots instead.
+- Visually inspected:
+  - `/tmp/letdie_shop_bench_1280_fixed.png`
+  - `/tmp/letdie_shop_bench_960.png`
+  - `/tmp/letdie_game_over_bench_1280_final.png`
+- Fixed visual issues found in screenshots:
+  - Compact shop dice shelf now uses A1-A5 labels to avoid overlapping die names.
+  - Game-over headline scales and wraps within the left column.
+- Ran `lua tests/system_smoke.lua`, full Lua syntax check, `make love`, and `git diff --check` after the dice bench slice and visual fixes.
+- Added Phase 3 hand playbook first slice:
+  - Player now has `known_hand_names`, `active_hand_names`, and `hand_slots`.
+  - New runs start with six active hand slots; old saves migrate all existing hands active.
+  - Save version 6 persists known/active hand names and hand slot count.
+  - Round preview/final scoring now use only active hands.
+  - Round hand reference shows active hands only.
+  - Training route middle panel shows active playbook slots and can cycle hand assignments.
+  - Added `--visual-shop-training` and `--visual-capture=<file>` for clean in-game screenshots that avoid macOS popups.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/training_960_final.png`.
+  - Added smoke tests for active-only hand scoring, hand cycling, and save/load persistence.
+- Ran `lua tests/system_smoke.lua`, full Lua syntax check, `make love`, and `git diff --check` after the hand playbook slice.
+- Added explicit boss active-vs-bench rules:
+  - Boss descriptions now name active dice when they affect dice.
+  - Every boss has a `bench_rule` shown to the player.
+  - The Collector now guards against empty active pools and only replaces active dice.
+  - Round pre-roll boss panels show the boss name, consequence, and bench ruling before the roll.
+  - Added `--visual-round-boss` for boss pre-roll screenshots.
+  - Added smoke coverage proving The Collector leaves bench dice intact.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/boss_960.png`.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/boss_1280.png`.
+- Added a true shop route-board entrance:
+  - Shop now opens on route cards before the dense buying surface.
+  - Route cards show Dice, Stickers, Boosts, Relics, and Training with offer counts.
+  - The active dice row and bench row stay visible above the route decision.
+  - Header route tabs still work after the route is chosen.
+  - Added direct visual flags for route board, sticker apply overlay, and die replacement overlay.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/route_board_960.png`.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/route_board_1280.png`.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/sticker_overlay_960.png`.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/replace_overlay_960.png`.
+- Added first hand branch choices:
+  - Hands can now be Core, Steady, or Greedy.
+  - Steady raises base score and lowers multiplier; Greedy lowers base and raises multiplier.
+  - Branches affect normal hands, X of a Kind, and special Full House scoring.
+  - Training active playbook rows now show branch pills and can cycle a hand branch.
+  - Save version 7 added hand branch state.
+  - Added smoke coverage for branch scoring and branch save/load.
+  - Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/training_branch_960.png`.
+- Updated release-facing documentation:
+  - README now describes route board, dice bench, stickers, boosts, relic loadout, hand branches, and boss bench rules.
+  - Added route board, Training branches, and boss preview screenshots under `docs/screenshots/`.
+  - Added `docs/STEAM_RELEASE_CHECKLIST.md` with verified checks and remaining release-candidate work.
+  - Updated `docs/technical.md` save payload example; final save payload is now version 9.
+- Gated the dev menu behind `--dev` or `LET_DIE_RIDE_DEVTOOLS=1`; `--steam` keeps it hidden.
+- Visually inspected `/Users/isaaclins/Library/Application Support/LOVE/letdieride/splash_steam_960.png` and confirmed no dev button appears.
+- Built release artifacts:
+  - `build/letdieride.love`
+  - `build/letdieride-macos.zip`
+  - `build/letdieride-windows.zip`
+  - `build/letdieride-linux.zip`
+- Launched the built macOS app with Steam-mode capture during the earlier dev-gated visual phase; later builds correctly ignore visual capture flags outside dev mode.
+- Save version 8 persisted selected shop route, route-board open state, and generated shop offers for mid-shop saves; save version 9 adds stable round-result state.
+- Added object-level smoke coverage for Dice, Stickers, Boosts, Relics, and Training route purchases.
+- Added smoke coverage proving generated shop offers restore after a different RNG-generated shop.
+- Ran a packaged macOS manual pass with `--steam`:
+  - Splash/new-run flow: no dev menu in Steam mode.
+  - Round/result/shop loop through Round 4.
+  - Boosts route purchase and Cash Out use during Round 2.
+  - Training route branch change and score preview update.
+  - Mid-shop quit/relaunch/Continue restored the same Training route and offers.
+  - Relic shelf purchases equipped into active relic slots.
+  - Boss prep card showed boss consequence and active/bench ruling.
+  - Boss result returned cleanly to route board.
+- Fixed packaged result modal briefly showing `score 0` by displaying the final score immediately.
+- Fixed boss intro input by making pre-roll cards wait for Space/Return/click before rolling; Return no longer accidentally scores unplayed dice.
+- Fixed boss target drift by locking the round target at round start and using that target for top bar, preview, scoring, payout, and save/load boss context.
+- Added smoke coverage for locked-target payout override and saved boss `round_target`.
+- Rebuilt all distributable archives with `make build-all`:
+  - `build/letdieride-macos.zip`
+  - `build/letdieride-windows.zip`
+  - `build/letdieride-linux.zip`
+- Visually verified the patched boss card and post-roll layout at 960x540 and 1280x720 via Computer Use app-window captures.
+- Ran a normal packaged title-to-game-over pass with seed `FAIL0002`:
+  - New seeded run from title entered Round 1.
+  - Round intro required explicit roll input.
+  - First-roll preview showed 38/40 and "not enough yet."
+  - Losing result modal showed score 38 and target 40.
+  - Game-over recap resolved to round reached 1, final chips 0, seed `FAIL0002`.
+  - Returning to menu removed the stale Continue button.
+- Inspected packaged settings at 960x540, toggled fullscreen on/off, verified fullscreen layout remains centered/readable, and restored VSync/fullscreen defaults before exit.
+- Tested packaged settings/keybinds:
+  - Music volume slider changed from 50% to 21% and was restored to 50%.
+  - Keybinds screen displayed defaults, opened a remap prompt, and Reset keys restored defaults.
+  - Settings were saved by backing out to title.
+  - Audible output itself was not verified through Computer Use.
+- Tested packaged route-board keyboard flow with `--visual-shop-route-board`:
+  - Arrow navigation moved focus from Relics to Training.
+  - Enter opened the Training shop route.
+  - Enter on the highlighted Training offer applied a free upgrade and showed the toast.
+- Tested packaged Dice route purchase:
+  - Mouse opened Dice route.
+  - Buying Echo Die opened replacement modal.
+  - Selecting the first active die replaced it and benched the old die with a clear toast.
+- Tested packaged Sticker route purchase:
+  - Mouse opened Sticker route.
+  - Buying Momentum opened the target modal with active and bench dice separated.
+  - Selecting the first active die applied the sticker, reduced currency, and showed a toast.
+- Tested packaged direct bench/unbench:
+  - Clicking a stickered active die moved it to the bench and showed "Die benched."
+  - Tooltip confirmed the sticker stayed on the benched die.
+  - Clicking the benched die moved it active again and showed "Die active."
+- Tested packaged relic loadout swap:
+  - Buying Extra Reroll with full active relic slots shelved it.
+  - Clicking the first active relic slot cycled it into Extra Reroll and showed "Relic equipped."
+- Confirmed Steam packaging metadata basics:
+  - `conf.lua` save identity is `letdieride`.
+  - Window title is `Let Die Ride!`.
+  - App icon source exists at `content/icon/icon.png` and is 1024x1024.
+  - `LICENSE` and README license section are present.
+  - Fixed `credits.json` to be valid JSON by moving the sound-pack URL into `source_notes`.
+- Decided v1.0 controller/Steam Deck scope in the checklist: keyboard/mouse first; controller-first and Steam Deck optimization are post-v1.0 unless launch scope changes.
+- Added `docs/STEAM_STORE_DRAFT.md` with short/long description, tags, screenshot set, missing asset list, and launch scope note.
+- Added `docs/STEAMPIPE_DEPLOYMENT.md` with manual SteamPipe upload flow, VDF skeletons, platform smoke checks, and known release caveats.
+- Folded in final sidecar release-blocker audit:
+  - Mid-result round saves could reload into choosing and duplicate payout.
+  - Score preview/final scoring could rerun Echo Die and consume RNG.
+  - Tutorial launch deleted real saved runs.
+  - `--steam` did not override `LET_DIE_RIDE_DEVTOOLS=1`.
+  - Steam packages relied on launch args to disable updater.
+  - macOS bundle still identified as generic LÖVE.
+  - Release visual/capture flags were available in Steam mode.
+  - Third-party asset notices were not release-grade.
+- Fixed Echo scoring purity: score computation no longer triggers Echo; Echo remains a post-roll visible die effect.
+- Added save version 9 with stable round sub-state/result persistence so quitting on a scoring result resumes the paid result instead of duplicating currency.
+- Tutorial runs now preserve existing saves.
+- Updater checks are opt-in via `--check-updates` or `LET_DIE_RIDE_ENABLE_UPDATER=1`; Steam/no-updater flags and disable env keep it off.
+- `--steam` now wins over `LET_DIE_RIDE_DEVTOOLS=1`.
+- Visual test scenarios and captures are gated to dev mode and ignored in Steam mode.
+- Added `THIRD_PARTY_NOTICES.md`; package builds now copy `LICENSE`, `credits.json`, and notices into platform artifacts.
+- Reworked macOS package metadata:
+  - Bundle id `com.isaaclins.letdieride`.
+  - Executable `letdieride`.
+  - Display/name `Let Die Ride!`.
+  - Custom `LetDieRide.icns` generated from `content/icon/icon.png` with `scripts/png_to_icns.py`.
+- Rebuilt all platform zips after package fixes:
+  - `build/letdieride-macos.zip`
+  - `build/letdieride-windows.zip`
+  - `build/letdieride-linux.zip`
+- Verified rebuilt macOS bundle metadata and package notices.
+- Packaged macOS visual checks after final fixes:
+  - Normal Steam-mode title shows Continue and no dev affordance.
+  - Opening Tutorial no longer erases the existing Continue save.
+  - Quitting on a scoring result and relaunching Continue resumes the result card with currency unchanged, then continues to route board without duplicate payout.
+  - Steam-mode visual/capture flags are ignored and do not produce a capture file.
+- Final checks after blocker fixes:
+  - `lua tests/system_smoke.lua` passed.
+  - `rg --files -g '*.lua' | xargs luac -p` passed.
+  - `node -e "JSON.parse(require('fs').readFileSync('credits.json','utf8'))"` passed.
+  - `git diff --check` passed before docs/checklist final edits; rerun before handoff.
+
+## Next Steps
+
+1. Rerun final automated checks after any remaining edits.
+2. Do audible audio-output validation on a local speaker/headphone path.
+3. Build macOS/Windows/Linux release packages from a clean checkout.
+4. Launch Windows and Linux packages on native platforms or Steam install targets.
+5. Finish Steam capsule/trailer/screenshot assets.
+6. Complete third-party asset license/source clearance for every non-original asset under `content/`.
+
+## Important Notes
+
+- The user is asleep and explicitly asked to continue without stopping.
+- Make reasonable design calls.
+- Write progress here when context could get long.
+- Do not promise true Steam launch readiness until the release checklist in `docs/ROADMAP.md` is actually complete.

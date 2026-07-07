@@ -9,27 +9,33 @@ Built with [LÖVE2D](https://love2d.org/) (v11.5)
 
 ![Title Screen](docs/screenshots/title.png)
 ![Gameplay](docs/screenshots/gameplay.png)
-![Shop](docs/screenshots/shop.png)
+![Route Board](docs/screenshots/route-board.png)
+![Training Branches](docs/screenshots/training-branches.png)
+![Boss Preview](docs/screenshots/boss-preview.png)
 
 ---
 
 ## What Is This?
 
-Let Die Ride! is a roguelike deckbuilder — except instead of cards, you roll dice. Each round you roll your pool of dice and try to form scoring hands (like Yahtzee meets poker). Beat the target score to earn currency, then spend it in the shop to upgrade your hands, buy special dice, and collect powerful items. The target score scales exponentially, so you need a solid strategy to survive.
+Let Die Ride! is a dice roguelike about building a scoring engine from physical dice, stickers, limited-use boosts, equipped relics, and an evolving hand playbook. Each round you roll active dice, lock keepers, spend or save rerolls, and try to clear a rising target. Between rounds you choose a route, tune your dice bench, branch your active hands, and prepare for visible boss threats.
 
 ---
 
 ## Features
 
-- **17 scorable hands** from High Roll to the elusive Pyramid
-- **9 unique dice types** — Light, Heavy, Glass, Wild, Mirror, Echo, and more
-- **7 collectible items** that alter scoring, economy, and dice behavior
-- **5 boss encounters** every 4th round that twist the rules
+- **13 scorable hands** from High Roll to the elusive Pyramid
+- **Active dice plus bench** - bench dice keep stickers but do not roll or score
+- **Route-board shop** - choose Dice, Stickers, Boosts, Relics, or Training before buying
+- **Sticker system** - attach stackable die mutations to active or benched dice
+- **Limited boosts** - carry a small tray of one-shot tactical items
+- **Relic loadout** - own more relics than you can equip and swap active table rules
+- **Hand playbook branches** - tune hands as Core, Steady, or Greedy
+- **5 boss encounters** every 4th round with explicit active-vs-bench rules
 - **Seeded runs** — share a seed, get the same game
 - **Autosave** — quit anytime, pick up where you left off
 - **Tutorial** — 20-step guided walkthrough for new players
 - **Cross-platform** — macOS, Windows, Linux
-- **Auto-updater** — checks GitHub releases for new versions
+- **Steam-safe updater** — GitHub update checks are opt-in with `--check-updates` or `LET_DIE_RIDE_ENABLE_UPDATER=1`
 
 ---
 
@@ -58,22 +64,37 @@ Your score is calculated as:
 Score = (Hand Base + Sum of Matched Dice) × Hand Multiplier
 ```
 
-Then dice abilities and item effects layer on top. For example, a **Three of a Kind** of 5s:
+Then dice abilities, stickers, boosts, and active relics layer on top. For example, an **X of a Kind** of 5s:
 
 ```
 (30 base + 15 from dice) × 2.0 multiplier = 90 points
 ```
 
-### The Shop
+### Between Rounds
 
-Beat a round and you enter the shop, where you can:
+Beat a round and you choose a shop route before buying:
 
-- **Buy special dice** that replace one of your existing dice
-- **Upgrade hands** to increase their base score and multiplier
-- **Buy items** that give passive or triggered bonuses
-- **Expand your dice pool** (up to 10 dice)
+- **Dice** - replace active or benched dice, or buy extra dice into available slots
+- **Stickers** - attach stackable die mutations to active or benched dice
+- **Boosts** - buy one-shot items for the next round
+- **Relics** - buy permanent relics, then equip only a limited active loadout
+- **Training** - upgrade hands, arrange active hand slots, and cycle hand branches
 
-Your first purchase each shop visit is **free** — choose wisely.
+Your first die or hand purchase each shop visit is **free** - choose wisely.
+
+### Dice Bench
+
+Only active dice roll and score. Benched dice keep their stickers and can be brought back later. Replacing an active die moves the old die to the bench when there is room, so a rare stickered die is no longer automatically lost.
+
+### Hand Branches
+
+Hands can stay **Core** or be tuned between two tradeoffs:
+
+| Branch | Effect |
+|--------|--------|
+| Core | Original scoring shape |
+| Steady | More base score, lower multiplier |
+| Greedy | Lower base score, higher multiplier |
 
 ### Currency
 
@@ -94,39 +115,35 @@ Every 4th round is a **boss round**. Bosses apply rule-bending modifiers:
 
 | Boss | Effect |
 |------|--------|
-| The Lockdown | Locks a random die for the entire round |
-| The Inverter | Flips all dice values after each roll (1↔6, 2↔5, 3↔4) |
-| The Collector | Replaces a random die with a Normal Die after the round |
+| The Lockdown | Locks 30% of active dice to random values; bench is safe |
+| The Inverter | Inverts active dice values (1/6, 2/5, 3/4); bench is safe |
+| The Collector | Replaces one active die with a Normal Die after the round; bench is safe |
 | The Miser | Reduces your rerolls by 2 |
-| The Silencer | Suppresses all dice abilities |
+| The Silencer | Suppresses active dice abilities |
 
 ---
 
 ## Hand Reference
 
-Hands are detected automatically — the game always picks the best one.
+Hands are detected automatically from the active playbook - inactive hands do not score.
 
 | Hand | Requirement | Base | Mult |
 |------|-------------|------|------|
 | Pyramid | 1×2, 3×4, 5×6 (9+ dice) | 200 | ×10 |
-| Seven of a Kind | 7+ same value | 175 | ×8 |
-| Six of a Kind | 6+ same value | 130 | ×6 |
-| Five of a Kind | 5+ same value | 100 | ×5 |
-| Full Run | All 1-6 present (6+ dice) | 80 | ×4.5 |
-| Two Triplets | 2 different triples (6+ dice) | 65 | ×4 |
-| Four of a Kind | 4+ same value | 60 | ×3.5 |
-| Three Pairs | 3 different pairs (6+ dice) | 50 | ×3 |
-| Large Straight | 5 consecutive values | 45 | ×3 |
-| Full House | Triple + Pair | 40 | ×2.5 |
-| All Even | All dice even (5+ dice) | 40 | ×3 |
-| All Odd | All dice odd (5+ dice) | 40 | ×3 |
-| Small Straight | 4 consecutive values | 30 | ×2.5 |
-| Three of a Kind | 3+ same value | 30 | ×2 |
-| Two Pair | 2 different pairs | 20 | ×1.5 |
-| Pair | 2 same value | 10 | ×1.5 |
+| Full Run | All 1-6 present (6+ dice) | 110 | ×5.2 |
+| Two Triplets | 2 different triples (6+ dice) | 88 | ×4.4 |
+| Three Pairs | 3 different pairs (6+ dice) | 70 | ×3.6 |
+| Large Straight | 5 consecutive values | 58 | ×3.4 |
+| Full House | Triple + Pair | 60 | ×3.0 |
+| All Even | All dice even (5+ dice) | 52 | ×2.8 |
+| All Odd | All dice odd (5+ dice) | 52 | ×2.8 |
+| Small Straight | 4 consecutive values | 34 | ×2.6 |
+| X of a Kind | 3+ same value, scales with count | 22+ | ×1.8+ |
+| Two Pair | 2 different pairs | 24 | ×1.8 |
+| Pair | 2 same value | 12 | ×1.6 |
 | High Roll | Any single die | 5 | ×1 |
 
-All hands can be upgraded up to level 5 in the shop (+30% base score and +0.5 multiplier per level).
+Hands can be upgraded in Training, equipped into active playbook slots, and branched into Core/Steady/Greedy scoring shapes.
 
 ---
 
@@ -155,6 +172,8 @@ All hands can be upgraded up to level 5 in the shop (+30% base score and +0.5 mu
 | Score | Enter | Click button |
 | Sort dice | Q | — |
 | Show tooltip | E | — |
+| Use boost slot | F1/F2 | Click boost tray |
+| Choose shop route | 1-5 / Enter | Click route card |
 | Navigate | Arrow keys | — |
 | Pause | Escape | — |
 
@@ -227,16 +246,19 @@ letdieride/
 ├── conf.lua                 # LÖVE configuration
 ├── version.lua              # Semantic version string
 ├── objects/                 # Game entities
-│   ├── player.lua           # Player stats, dice pool, progression
+│   ├── player.lua           # Player stats, dice pool/bench, progression
 │   ├── die.lua              # Die object with rolling and abilities
-│   ├── hand.lua             # Hand scoring and upgrades
+│   ├── hand.lua             # Hand scoring, upgrades, and branches
 │   ├── item.lua             # Item triggers and effects
+│   ├── boost.lua            # One-shot boost behavior
 │   ├── boss.lua             # Boss modifier application
 │   └── shop.lua             # Shop generation and pricing
 ├── content/                 # Game data definitions
-│   ├── hands.lua            # 17 hand types with base scores
-│   ├── dice_types.lua       # 8 dice types with abilities
-│   ├── items.lua            # 7 items with effects
+│   ├── hands.lua            # Hand types with base scores
+│   ├── dice_types.lua       # Dice types with abilities
+│   ├── stickers.lua         # Sticker definitions
+│   ├── boosts.lua           # Boost definitions
+│   ├── items.lua            # Relic definitions
 │   └── bosses.lua           # 5 boss encounters
 ├── states/                  # Game screens
 │   ├── splash.lua           # Title screen
@@ -250,6 +272,8 @@ letdieride/
 │   └── devmenu.lua          # Debug menu
 ├── functions/               # Shared systems
 │   ├── scoring.lua          # Hand detection & score calculation
+│   ├── round_scoring.lua    # Shared preview/final scoring pipeline
+│   ├── score_context.lua    # Score source and multiplier context
 │   ├── ui.lua               # UI toolkit (buttons, panels, dice rendering)
 │   ├── rng.lua              # Seeded random number generator
 │   ├── saveload.lua         # Save/load serialization
@@ -284,6 +308,7 @@ Detailed documentation on game algorithms and systems lives in [`docs/`](docs/):
 - [Items & Bosses](docs/items-and-bosses.md) — Item effects, boss modifiers
 - [Economy & Progression](docs/economy.md) — Shop pricing, currency flow, target scaling
 - [Technical Systems](docs/technical.md) — RNG, save/load, state machine, animation
+- [Steam Release Checklist](docs/STEAM_RELEASE_CHECKLIST.md) — Release candidate checks and remaining store work
 
 ---
 

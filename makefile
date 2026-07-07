@@ -2,6 +2,10 @@
 GAME_NAME    := letdieride
 LOVE_VERSION := 11.5
 BUILD_DIR    := build
+APP_DISPLAY_NAME := Let Die Ride!
+APP_BUNDLE_ID := com.isaaclins.letdieride
+APP_ICON_NAME := LetDieRide
+NOTICE_FILES := LICENSE credits.json THIRD_PARTY_NOTICES.md
 
 # ─── OS Detection ────────────────────────────────────────────────────
 UNAME_S := $(shell uname -s)
@@ -107,7 +111,29 @@ build-macos: love | $(LOVE_CACHE)/macos/love.app
 	@mkdir -p $(BUILD_DIR)/macos
 	@rm -rf $(BUILD_DIR)/macos/$(GAME_NAME).app
 	@cp -R $(LOVE_CACHE)/macos/love.app $(BUILD_DIR)/macos/$(GAME_NAME).app
+	@mv "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/MacOS/love" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/MacOS/$(GAME_NAME)" 2>/dev/null || true
+	@/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $(GAME_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
+	@/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $(APP_BUNDLE_ID)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
+	@/usr/libexec/PlistBuddy -c "Set :CFBundleName $(APP_DISPLAY_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
+	@/usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $(APP_DISPLAY_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string $(APP_DISPLAY_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
+	@/usr/libexec/PlistBuddy -c "Set :NSHumanReadableCopyright Copyright 2026 Isaac Lins. Powered by LÖVE." "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
+	@rm -rf "$(BUILD_DIR)/macos/$(GAME_NAME).iconset"
+	@mkdir -p "$(BUILD_DIR)/macos/$(GAME_NAME).iconset"
+	@sips -z 16 16 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_16x16.png" >/dev/null
+	@sips -z 32 32 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_16x16@2x.png" >/dev/null
+	@sips -z 32 32 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_32x32.png" >/dev/null
+	@sips -z 64 64 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_32x32@2x.png" >/dev/null
+	@sips -z 128 128 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_128x128.png" >/dev/null
+	@sips -z 256 256 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_128x128@2x.png" >/dev/null
+	@sips -z 256 256 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_256x256.png" >/dev/null
+	@sips -z 512 512 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_256x256@2x.png" >/dev/null
+	@sips -z 512 512 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_512x512.png" >/dev/null
+	@sips -z 1024 1024 content/icon/icon.png --out "$(BUILD_DIR)/macos/$(GAME_NAME).iconset/icon_512x512@2x.png" >/dev/null
+	@python3 scripts/png_to_icns.py "$(BUILD_DIR)/macos/$(GAME_NAME).iconset" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Resources/$(APP_ICON_NAME).icns"
+	@/usr/libexec/PlistBuddy -c "Set :CFBundleIconFile $(APP_ICON_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
+	@/usr/libexec/PlistBuddy -c "Set :CFBundleIconName $(APP_ICON_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string $(APP_ICON_NAME)" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Info.plist"
 	@cp $(LOVE_FILE) "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Resources/"
+	@for file in $(NOTICE_FILES); do [ -f "$$file" ] && cp "$$file" "$(BUILD_DIR)/macos/$(GAME_NAME).app/Contents/Resources/"; done
 	@echo "[macos] Zipping ..."
 	@cd $(BUILD_DIR)/macos && zip -9 -r -y ../$(GAME_NAME)-macos.zip $(GAME_NAME).app > /dev/null
 	@echo "[macos] -> $(BUILD_DIR)/$(GAME_NAME)-macos.zip"
@@ -120,6 +146,7 @@ build-windows: love | $(LOVE_CACHE)/windows/love-$(LOVE_VERSION)-win64
 		> "$(BUILD_DIR)/windows/$(GAME_NAME)/$(GAME_NAME).exe"
 	@cp $(LOVE_CACHE)/windows/love-$(LOVE_VERSION)-win64/*.dll $(BUILD_DIR)/windows/$(GAME_NAME)/
 	@cp $(LOVE_CACHE)/windows/love-$(LOVE_VERSION)-win64/license.txt $(BUILD_DIR)/windows/$(GAME_NAME)/ 2>/dev/null || true
+	@for file in $(NOTICE_FILES); do [ -f "$$file" ] && cp "$$file" "$(BUILD_DIR)/windows/$(GAME_NAME)/"; done
 	@echo "[windows] Zipping ..."
 	@cd $(BUILD_DIR)/windows && zip -9 -r ../$(GAME_NAME)-windows.zip $(GAME_NAME) > /dev/null
 	@echo "[windows] -> $(BUILD_DIR)/$(GAME_NAME)-windows.zip"
@@ -132,8 +159,9 @@ build-linux: love | $(LOVE_CACHE)/linux/love.AppImage
 	@mkdir -p $(BUILD_DIR)/linux/$(GAME_NAME)
 	@cp $(LOVE_FILE) $(BUILD_DIR)/linux/$(GAME_NAME)/$(GAME_NAME).love
 	@cp $(LOVE_CACHE)/linux/love.AppImage $(BUILD_DIR)/linux/$(GAME_NAME)/love.AppImage
-	@printf '#!/bin/sh\nSCRIPT_DIR="$$(cd "$$(dirname "$$0")" && pwd)"\nexec "$$SCRIPT_DIR/love.AppImage" "$$SCRIPT_DIR/%s.love" "$$@"\n' "$(GAME_NAME)" \
-		> $(BUILD_DIR)/linux/$(GAME_NAME)/$(GAME_NAME).sh
+	@for file in $(NOTICE_FILES); do [ -f "$$file" ] && cp "$$file" "$(BUILD_DIR)/linux/$(GAME_NAME)/"; done
+	@printf '#!/bin/sh\nSCRIPT_DIR="$$(cd "$$(dirname "$$0")" && pwd)"\nexec "$$SCRIPT_DIR/love.AppImage" "$$SCRIPT_DIR/%s.love" --steam "$$@"\n' "$(GAME_NAME)" \
+			> $(BUILD_DIR)/linux/$(GAME_NAME)/$(GAME_NAME).sh
 	@chmod +x $(BUILD_DIR)/linux/$(GAME_NAME)/$(GAME_NAME).sh
 	@chmod +x $(BUILD_DIR)/linux/$(GAME_NAME)/love.AppImage
 	@echo "[linux] Zipping ..."

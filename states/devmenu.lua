@@ -7,16 +7,18 @@ local Player = require("objects/player")
 local createHands = require("content/hands")
 local createDiceTypes = require("content/dice_types")
 local createItems = require("content/items")
+local createBoosts = require("content/boosts")
 local createStickers = require("content/stickers")
 local createBosses = require("content/bosses")
 
 local DevMenu = {}
 
 local current_tab = "player"
-local tabs = { "player", "items", "dice", "stickers", "combos", "bosses", "hands" }
+local tabs = { "player", "items", "boosts", "dice", "stickers", "combos", "bosses", "hands" }
 local tab_labels = {
 	player = "Player",
 	items = "Items",
+	boosts = "Boosts",
 	dice = "Dice",
 	stickers = "Stickers",
 	combos = "Combos",
@@ -29,6 +31,7 @@ local anim_init = false
 local draft = nil
 local selected_boss = nil
 local all_items_ref = nil
+local all_boosts_ref = nil
 local all_dice_ref = nil
 local all_stickers_ref = nil
 local all_bosses_ref = nil
@@ -56,8 +59,11 @@ end
 local function createDraft()
 	local p = Player:new()
 	p.hands = createHands()
+	p:initializeHandPlaybook("starter")
 	p.currency = 50
 	p.round = 1
+	p.active_dice_slots = 5
+	p.dice_bench_slots = 3
 	for i = 1, 5 do
 		local die = Die:new({
 			name = "Normal Die",
@@ -72,10 +78,56 @@ local function createDraft()
 	return p
 end
 
+local function getDraftDieTargets()
+	local targets = {}
+	if not draft then
+		return targets
+	end
+	for i, die in ipairs(draft.dice_pool or {}) do
+		targets[#targets + 1] = { zone = "active", index = i, die = die, label = "A" .. i }
+	end
+	for i, die in ipairs(draft.dice_bench or {}) do
+		targets[#targets + 1] = { zone = "bench", index = i, die = die, label = "B" .. i }
+	end
+	return targets
+end
+
+local function clampSelectedStickerDie()
+	local targets = getDraftDieTargets()
+	if #targets == 0 then
+		selected_sticker_die = 1
+		return nil, targets
+	end
+	selected_sticker_die = math.max(1, math.min(selected_sticker_die, #targets))
+	return targets[selected_sticker_die], targets
+end
+
+local function getMaxDraftSortOrder()
+	local max_order = 0
+	for _, die in ipairs(draft.dice_pool or {}) do
+		max_order = math.max(max_order, die._sort_order or 0)
+	end
+	for _, die in ipairs(draft.dice_bench or {}) do
+		max_order = math.max(max_order, die._sort_order or 0)
+	end
+	return max_order
+end
+
+local function addDraftDie(die)
+	die._sort_order = getMaxDraftSortOrder() + 1
+	local ok, msg = draft:addDie(die)
+	local targets = getDraftDieTargets()
+	if selected_sticker_die > #targets then
+		selected_sticker_die = #targets
+	end
+	return ok, msg
+end
+
 function DevMenu:open()
 	anim_init = false
 	current_tab = "player"
 	all_items_ref = createItems()
+	all_boosts_ref = createBoosts()
 	all_dice_ref = createDiceTypes()
 	all_stickers_ref = createStickers()
 	all_bosses_ref = createBosses()
@@ -114,12 +166,8 @@ local function smallBtn(text, x, y, w, h, color, hover_color)
 	local mx, my = love.mouse.getPosition()
 	local hovered = UI.pointInRect(mx, my, x, y, w, h)
 
-	if hovered then
-		UI.setColor(hover_color or UI.colors.panel_hover)
-	else
-		UI.setColor(color or UI.colors.panel_light)
-	end
-	UI.roundRect("fill", x, y, w, h, 4)
+	local fill = hovered and (hover_color or UI.colors.panel_hover) or (color or UI.colors.panel_light)
+	UI.drawRow(x, y, w, h, { color = fill, radius = 4, hover = false })
 
 	UI.setColor(UI.colors.text)
 	love.graphics.setFont(font)
@@ -328,7 +376,7 @@ local function formatStickerSummary(ids, max_chars)
 	for i, id in ipairs(ids) do
 		local add_len = #id + (i > 1 and 2 or 0)
 		if used + add_len > max_chars - 6 then
-			out[#out + 1] = "…+" .. tostring(#ids - i + 1)
+			out[#out + 1] = "...+" .. tostring(#ids - i + 1)
 			break
 		end
 		out[#out + 1] = id
@@ -356,7 +404,7 @@ local function formatStickerNameSummary(ids, max_chars)
 	for i, name in ipairs(names) do
 		local add_len = #name + (i > 1 and 2 or 0)
 		if used + add_len > max_chars - 6 then
-			out[#out + 1] = "…+" .. tostring(#names - i + 1)
+			out[#out + 1] = "...+" .. tostring(#names - i + 1)
 			break
 		end
 		out[#out + 1] = name
@@ -518,7 +566,7 @@ local function drawItemsTab(px, py, pw, ph)
 
 	for idx, item in ipairs(all_items_ref) do
 		local owned = false
-		for _, pi in ipairs(draft.items) do
+		for _, pi in ipairs(draft.relic_shelf or draft.items) do
 			if pi.name == item.name then
 				owned = true
 				break
@@ -552,6 +600,55 @@ local function drawItemsTab(px, py, pw, ph)
 	end
 end
 
+local function drawBoostsTab(px, py, pw, ph)
+	local ly = py + 10
+	local pad = 16
+	local row_h = 52
+	local name_font = Fonts.get(15)
+	local desc_font = Fonts.get(12)
+	local btn_w, btn_h = 70, 28
+
+	love.graphics.setFont(Fonts.get(13))
+	UI.setColor(UI.colors.text_dim)
+	love.graphics.print("Boost Tray: " .. tostring(#(draft.boosts or {})) .. "/" .. tostring(draft.boost_slots or 0), px + pad, ly)
+	ly = ly + 24
+
+	for idx, boost in ipairs(all_boosts_ref or {}) do
+		local carried = false
+		for _, pb in ipairs(draft.boosts or {}) do
+			if pb.name == boost.name then
+				carried = true
+				break
+			end
+		end
+
+		if carried then
+			love.graphics.setColor(UI.colors.blue[1], UI.colors.blue[2], UI.colors.blue[3], 0.10)
+			UI.roundRect("fill", px + 8, ly, pw - 16, row_h - 4, 6)
+		end
+
+		love.graphics.setFont(name_font)
+		UI.setColor(UI.colors.text)
+		love.graphics.print(boost.icon .. "  " .. boost.name, px + pad, ly + 4)
+
+		love.graphics.setFont(desc_font)
+		UI.setColor(UI.colors.text_dim)
+		love.graphics.print(boost.description, px + pad, ly + 24)
+
+		love.graphics.setFont(desc_font)
+		UI.setColor(UI.colors.accent_dim)
+		love.graphics.printf("$" .. boost.cost, px + pw - 160 - btn_w, ly + 8, 50, "right")
+
+		local btn_label = carried and "Remove" or "Add"
+		local btn_color = carried and UI.colors.red or UI.colors.blue
+		local btn_hover = carried and { 0.95, 0.30, 0.30, 1 } or UI.colors.blue_hover
+		smallBtn(btn_label, px + pw - btn_w - pad, ly + 10, btn_w, btn_h, btn_color, btn_hover)
+		registerBtn("boost_" .. idx, px + pw - btn_w - pad, ly + 10, btn_w, btn_h)
+
+		ly = ly + row_h
+	end
+end
+
 local function drawDiceTab(px, py, pw, ph)
 	local ly = py + 10
 	local pad = 16
@@ -564,7 +661,11 @@ local function drawDiceTab(px, py, pw, ph)
 
 	love.graphics.setFont(Fonts.get(13))
 	UI.setColor(UI.colors.text_dim)
-	love.graphics.print("Starting Dice (" .. #draft.dice_pool .. ")", px + pad, ly)
+	love.graphics.print(
+		"Active Dice (" .. #draft.dice_pool .. "/" .. tostring(draft.active_dice_slots or draft.max_dice or 5) .. ")",
+		px + pad,
+		ly
+	)
 	ly = ly + 20
 
 	local viewport_x = px + pad + nav_btn_w + nav_gap
@@ -616,8 +717,10 @@ local function drawDiceTab(px, py, pw, ph)
 			UI.setColor(UI.colors.text_dim)
 			love.graphics.print(normalizeDiceLabel(die.name):sub(1, 10), dx, ly + die_size + 2)
 
-			smallBtn("X", dx + die_size + 4, ly + 4, btn_w, btn_h, UI.colors.red, { 0.95, 0.30, 0.30, 1 })
-			registerBtn("dice_remove_" .. i, dx + die_size + 4, ly + 4, btn_w, btn_h)
+			smallBtn("B", dx + die_size + 4, ly, btn_w, 14, UI.colors.panel_light, UI.colors.panel_hover)
+			registerBtn("dice_bench_" .. i, dx + die_size + 4, ly, btn_w, 14)
+			smallBtn("X", dx + die_size + 4, ly + 17, btn_w, 14, UI.colors.red, { 0.95, 0.30, 0.30, 1 })
+			registerBtn("dice_remove_" .. i, dx + die_size + 4, ly + 17, btn_w, 14)
 		end
 	end
 	love.graphics.setScissor()
@@ -633,6 +736,31 @@ local function drawDiceTab(px, py, pw, ph)
 	end
 
 	ly = ly + viewport_h + 12
+	if (draft.dice_bench_slots or 0) > 0 or #(draft.dice_bench or {}) > 0 then
+		love.graphics.setFont(Fonts.get(13))
+		UI.setColor(UI.colors.text_dim)
+		love.graphics.print("Bench Dice (" .. #(draft.dice_bench or {}) .. "/" .. tostring(draft.dice_bench_slots or 0) .. ")", px + pad, ly)
+		ly = ly + 20
+		local bench_size = 30
+		local bench_gap = 54
+		for i, die in ipairs(draft.dice_bench or {}) do
+			local bx = px + pad + (i - 1) * bench_gap
+			local dot_color = UI.colors.die_black
+			if die.color == "blue" then
+				dot_color = UI.colors.die_blue
+			elseif die.color == "green" then
+				dot_color = UI.colors.die_green
+			elseif die.color == "red" then
+				dot_color = UI.colors.die_red
+			end
+			UI.drawDie(bx, ly, bench_size, die.value, dot_color, nil, false, false, die.glow_color, false, die.items, nil, nil, nil, die.stickers)
+			smallBtn("A", bx + bench_size + 4, ly, 22, 14, UI.colors.green, UI.colors.green_light)
+			registerBtn("bench_active_" .. i, bx + bench_size + 4, ly, 22, 14)
+			smallBtn("X", bx + bench_size + 4, ly + 17, 22, 14, UI.colors.red, { 0.95, 0.30, 0.30, 1 })
+			registerBtn("bench_remove_" .. i, bx + bench_size + 4, ly + 17, 22, 14)
+		end
+		ly = ly + bench_size + 24
+	end
 	love.graphics.setColor(UI.colors.text_dark[1], UI.colors.text_dark[2], UI.colors.text_dark[3], 0.5)
 	love.graphics.line(px + pad, ly, px + pw - pad, ly)
 	ly = ly + 10
@@ -820,20 +948,15 @@ local function drawStickersTab(px, py, pw, ph)
 	local btn_w = 42
 	local value_w = 58
 
-	if #draft.dice_pool == 0 then
+	local selected_target, targets = clampSelectedStickerDie()
+	if #targets == 0 then
 		love.graphics.setFont(Fonts.get(14))
 		UI.setColor(UI.colors.text_dim)
 		love.graphics.print("No dice in draft.", px + pad, ly)
 		return
 	end
 
-	if selected_sticker_die < 1 then
-		selected_sticker_die = 1
-	elseif selected_sticker_die > #draft.dice_pool then
-		selected_sticker_die = #draft.dice_pool
-	end
-
-	local die = draft.dice_pool[selected_sticker_die]
+	local die = selected_target.die
 	love.graphics.setFont(Fonts.get(14))
 	UI.setColor(UI.colors.text_dim)
 	love.graphics.print("Target Dice", px + pad, ly + 4)
@@ -847,7 +970,7 @@ local function drawStickersTab(px, py, pw, ph)
 	love.graphics.setFont(Fonts.get(15))
 	UI.setColor(UI.colors.accent)
 	love.graphics.printf(
-		"[" .. selected_sticker_die .. "] " .. normalizeDiceLabel(die.name),
+		selected_target.label .. "  " .. normalizeDiceLabel(die.name),
 		picker_x + 34,
 		ly + 3,
 		196,
@@ -1080,9 +1203,9 @@ function DevMenu:draw()
 	end
 
 	local W, H = love.graphics.getDimensions()
+	_btn_regions = {}
 
-	love.graphics.setColor(0, 0, 0, 0.65 * panel_anim.alpha)
-	love.graphics.rectangle("fill", 0, 0, W, H)
+	UI.drawScrim(0.66 * panel_anim.alpha)
 
 	local panel_w = math.min(900, W - 40)
 	local panel_h = math.min(580, H - 40)
@@ -1094,18 +1217,19 @@ function DevMenu:draw()
 	love.graphics.scale(panel_anim.scale, panel_anim.scale)
 	love.graphics.translate(-(px + panel_w / 2), -(py + panel_h / 2))
 
-	UI.drawPanel(px, py, panel_w, panel_h, { border = UI.colors.orange, border_width = 2 })
+	UI.drawModalPanel(px, py, panel_w, panel_h, {
+		label = "developer tools",
+		title = "Debug setup",
+		border = UI.colors.orange,
+		border_width = 1,
+	})
 
-	love.graphics.setFont(Fonts.get(22))
-	UI.setColor(UI.colors.orange)
-	love.graphics.print("</> DEBUG SETUP", px + 16, py + 12)
+	smallBtn("X", px + panel_w - 42, py + 16, 28, 28, UI.colors.red, { 0.95, 0.30, 0.30, 1 })
+	registerBtn("close", px + panel_w - 42, py + 16, 28, 28)
 
-	smallBtn("X", px + panel_w - 40, py + 10, 28, 28, UI.colors.red, { 0.95, 0.30, 0.30, 1 })
-	registerBtn("close", px + panel_w - 40, py + 10, 28, 28)
-
-	local tab_y = py + 46
+	local tab_y = py + 76
 	local tab_h = 32
-	local tab_x = px + 12
+	local tab_x = px + 16
 	for _, tab_key in ipairs(tabs) do
 		local label = tab_labels[tab_key]
 		local tw = Fonts.get(14):getWidth(label) + 24
@@ -1114,7 +1238,7 @@ function DevMenu:draw()
 		if is_active then
 			UI.setColor(UI.colors.orange)
 			UI.roundRect("fill", tab_x, tab_y, tw, tab_h, 5)
-			love.graphics.setColor(0.06, 0.06, 0.12, 1)
+			UI.setColor(UI.colors.panel_deep)
 		else
 			local mx, my = love.mouse.getPosition()
 			if UI.pointInRect(mx, my, tab_x, tab_y, tw, tab_h) then
@@ -1143,6 +1267,8 @@ function DevMenu:draw()
 		drawPlayerTab(px, content_y, panel_w, content_h)
 	elseif current_tab == "items" then
 		drawItemsTab(px, content_y, panel_w, content_h)
+	elseif current_tab == "boosts" then
+		drawBoostsTab(px, content_y, panel_w, content_h)
 	elseif current_tab == "dice" then
 		drawDiceTab(px, content_y, panel_w, content_h)
 	elseif current_tab == "stickers" then
@@ -1173,7 +1299,7 @@ function DevMenu:draw()
 
 	love.graphics.setFont(Fonts.get(11))
 	UI.setColor(UI.colors.text_dark)
-	love.graphics.printf("Esc to close  |  Click tabs to configure", px, py + panel_h - 20, panel_w, "center")
+	love.graphics.printf("Esc close  |  tabs configure the debug run", px, py + panel_h - 20, panel_w, "center")
 
 	love.graphics.pop()
 end
@@ -1247,18 +1373,50 @@ function DevMenu:handleButton(id)
 		if idx and all_items_ref[idx] then
 			local item = all_items_ref[idx]
 			local found_idx = nil
-			for i, pi in ipairs(draft.items) do
+			for i, pi in ipairs(draft.relic_shelf or draft.items) do
 				if pi.name == item.name then
 					found_idx = i
 					break
 				end
 			end
 			if found_idx then
-				table.remove(draft.items, found_idx)
+				table.remove(draft.relic_shelf, found_idx)
+				for i = #(draft.relic_loadout or draft.items), 1, -1 do
+					if (draft.relic_loadout or draft.items)[i].name == item.name then
+						table.remove((draft.relic_loadout or draft.items), i)
+					end
+				end
+				draft.items = draft.relic_loadout
 				Toast.show("Removed " .. item.name, "error")
 			else
-				table.insert(draft.items, item:clone())
+				draft:addItem(item:clone())
 				Toast.show("Added " .. item.name, "success")
+			end
+		end
+		return nil
+	end
+
+	if id:find("^boost_") then
+		local idx = tonumber(id:sub(7))
+		if idx and all_boosts_ref[idx] then
+			local boost = all_boosts_ref[idx]
+			local found_idx = nil
+			for i, pb in ipairs(draft.boosts or {}) do
+				if pb.name == boost.name then
+					found_idx = i
+					break
+				end
+			end
+			if found_idx then
+				table.remove(draft.boosts, found_idx)
+				Toast.show("Removed " .. boost.name, "error")
+			else
+				local ok, msg = draft:addBoost(boost:clone())
+				if ok then
+					Toast.show("Added " .. boost.name, "success")
+				else
+					Toast.show(msg or "Boost tray full", "error")
+				end
 			end
 		end
 		return nil
@@ -1269,9 +1427,41 @@ function DevMenu:handleButton(id)
 		if idx and draft.dice_pool[idx] and #draft.dice_pool > 1 then
 			local name = draft.dice_pool[idx].name
 			table.remove(draft.dice_pool, idx)
-			if selected_sticker_die > #draft.dice_pool then
-				selected_sticker_die = #draft.dice_pool
-			end
+			clampSelectedStickerDie()
+			_btn_regions = {}
+			Toast.show("Removed " .. name, "error")
+		end
+		return nil
+	end
+
+	if id:find("^dice_bench_") then
+		local idx = tonumber(id:sub(12))
+		if idx then
+			local ok, msg = draft:benchDie(idx)
+			clampSelectedStickerDie()
+			_btn_regions = {}
+			Toast.show(msg or (ok and "Die benched" or "Cannot bench die"), ok and "success" or "error")
+		end
+		return nil
+	end
+
+	if id:find("^bench_active_") then
+		local idx = tonumber(id:sub(14))
+		if idx then
+			local ok, msg = draft:unbenchDie(idx)
+			clampSelectedStickerDie()
+			_btn_regions = {}
+			Toast.show(msg or (ok and "Die active" or "Cannot activate die"), ok and "success" or "error")
+		end
+		return nil
+	end
+
+	if id:find("^bench_remove_") then
+		local idx = tonumber(id:sub(14))
+		if idx and draft.dice_bench and draft.dice_bench[idx] then
+			local name = draft.dice_bench[idx].name
+			table.remove(draft.dice_bench, idx)
+			clampSelectedStickerDie()
 			_btn_regions = {}
 			Toast.show("Removed " .. name, "error")
 		end
@@ -1297,10 +1487,9 @@ function DevMenu:handleButton(id)
 			ability_desc = "This die has shattered. Only rolls 1s.",
 			weights = { 1, 0, 0, 0, 0, 0 },
 		})
-		new_die._sort_order = #draft.dice_pool + 1
-		table.insert(draft.dice_pool, new_die)
+		local ok, msg = addDraftDie(new_die)
 		_btn_regions = {}
-		Toast.show("Added Broken Dice", "success")
+		Toast.show(ok and ("Added Broken Dice" .. (msg == "Die benched" and " to bench" or "")) or tostring(msg or "Cannot add die"), ok and "success" or "error")
 		return nil
 	end
 
@@ -1309,10 +1498,9 @@ function DevMenu:handleButton(id)
 		if idx and all_dice_ref[idx] then
 			local template = all_dice_ref[idx]
 			local new_die = template:clone()
-			new_die._sort_order = #draft.dice_pool + 1
-			table.insert(draft.dice_pool, new_die)
+			local ok, msg = addDraftDie(new_die)
 			_btn_regions = {}
-			Toast.show("Added " .. normalizeDiceLabel(new_die.name), "success")
+			Toast.show(ok and ("Added " .. normalizeDiceLabel(new_die.name) .. (msg == "Die benched" and " to bench" or "")) or tostring(msg or "Cannot add die"), ok and "success" or "error")
 		end
 		return nil
 	end
@@ -1345,10 +1533,10 @@ function DevMenu:handleButton(id)
 		if entry then
 			local new_die, err = makeDieFromComboEntry(entry)
 			if new_die then
-				new_die._sort_order = #draft.dice_pool + 1
-				table.insert(draft.dice_pool, new_die)
-				selected_sticker_die = #draft.dice_pool
-				Toast.show("Added " .. entry.die_name .. " v" .. tostring(entry.value), "success")
+				local ok, msg = addDraftDie(new_die)
+				local targets = getDraftDieTargets()
+				selected_sticker_die = #targets
+				Toast.show(ok and ("Added " .. entry.die_name .. " v" .. tostring(entry.value) .. (msg == "Die benched" and " to bench" or "")) or tostring(msg or "Cannot add combo die"), ok and "success" or "error")
 			else
 				Toast.show(tostring(err or "Cannot add combo die"), "error")
 			end
@@ -1361,7 +1549,8 @@ function DevMenu:handleButton(id)
 		return nil
 	end
 	if id == "sticker_die_next" then
-		selected_sticker_die = math.min(#draft.dice_pool, selected_sticker_die + 1)
+		local targets = getDraftDieTargets()
+		selected_sticker_die = math.min(#targets, selected_sticker_die + 1)
 		return nil
 	end
 
@@ -1369,16 +1558,20 @@ function DevMenu:handleButton(id)
 		local idx = tonumber(id:sub(13))
 		if idx and all_stickers_ref[idx] then
 			active_input = id
-			local die = draft.dice_pool[selected_sticker_die]
-			input_buffer = tostring(die:getStickerStacks(all_stickers_ref[idx].id))
-			input_cursor_blink = 0
+			local selected_target = clampSelectedStickerDie()
+			local die = selected_target and selected_target.die
+			if die then
+				input_buffer = tostring(die:getStickerStacks(all_stickers_ref[idx].id))
+				input_cursor_blink = 0
+			end
 		end
 		return nil
 	end
 
 	local function mutateSticker(idx, delta)
 		local sticker = all_stickers_ref[idx]
-		local die = draft.dice_pool[selected_sticker_die]
+		local selected_target = clampSelectedStickerDie()
+		local die = selected_target and selected_target.die
 		if not sticker or not die then
 			return
 		end
@@ -1537,7 +1730,8 @@ function DevMenu:keypressed(key)
 					local sticker_idx = active_input:match("^sticker_set_(%d+)$")
 					if sticker_idx then
 						sticker_idx = tonumber(sticker_idx)
-						local die = draft.dice_pool[selected_sticker_die]
+						local selected_target = clampSelectedStickerDie()
+						local die = selected_target and selected_target.die
 						local sticker = all_stickers_ref[sticker_idx]
 						if die and sticker then
 							local ok, result = setStickerStacks(die, sticker, val)

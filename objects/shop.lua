@@ -20,12 +20,27 @@ local function buildDieEntry(template)
 end
 
 local function isOwnedPersonalItem(player, item_name)
-	for _, pi in ipairs(player.items) do
+	for _, pi in ipairs(player.relic_shelf or player.items or {}) do
+		if pi.name == item_name then
+			return true
+		end
+	end
+	for _, pi in ipairs(player.items or {}) do
 		if pi.name == item_name then
 			return true
 		end
 	end
 	return false
+end
+
+local function resolvePlayerDie(player, target)
+	if type(target) == "table" then
+		if target.zone == "bench" then
+			return player.dice_bench and player.dice_bench[target.index]
+		end
+		return player.dice_pool and player.dice_pool[target.index]
+	end
+	return player.dice_pool and player.dice_pool[target or 0]
 end
 
 function Shop:appendRandomDieOffer()
@@ -64,7 +79,7 @@ function Shop:ensureDiceOffers(target_count)
 	end
 end
 
-function Shop:generate(player, all_dice_types, all_items, all_stickers)
+function Shop:generate(player, all_dice_types, all_items, all_stickers, all_boosts)
 	self.free_choice_used = player.free_choice_used
 	self._dice_templates = {}
 	for _, dt in ipairs(all_dice_types) do
@@ -72,8 +87,9 @@ function Shop:generate(player, all_dice_types, all_items, all_stickers)
 	end
 
 	local all_upgradeable = {}
-	local max_dice = player.max_dice or #player.dice_pool
-	for i, hand in ipairs(player.hands) do
+	local max_dice = player.getActiveDiceLimit and player:getActiveDiceLimit() or player.max_dice or #player.dice_pool
+	local known_hands = player.getKnownHands and player:getKnownHands() or player.hands
+	for i, hand in ipairs(known_hands) do
 		if hand.upgrade_level < hand.max_upgrade and (hand.min_dice or 1) <= max_dice then
 			table.insert(all_upgradeable, {
 				hand_index = i,
@@ -133,6 +149,29 @@ function Shop:generate(player, all_dice_types, all_items, all_stickers)
 			rarity = "relic",
 		})
 		table.remove(avail_items, idx)
+	end
+
+	local avail_boosts = {}
+	if #player.boosts < (player.boost_slots or 0) then
+		for _, boost in ipairs(all_boosts or {}) do
+			if not boost.condition or boost.condition(player) then
+				table.insert(avail_boosts, boost)
+			end
+		end
+	end
+	for i = 1, math.min(2, #avail_boosts) do
+		local idx = RNG.random(1, #avail_boosts)
+		local boost = avail_boosts[idx]
+		table.insert(self.items_inventory, {
+			kind = "boost",
+			data = boost,
+			name = boost.name,
+			description = boost.description,
+			icon = boost.icon,
+			cost = boost.cost,
+			rarity = boost.rarity or "boost",
+		})
+		table.remove(avail_boosts, idx)
 	end
 
 	self.stickers_inventory = {}
@@ -217,7 +256,7 @@ function Shop:buyHandUpgrade(player, upgrade_index, bulk_count)
 	end
 
 	if upgrade.hand.upgrade_level >= upgrade.hand.max_upgrade then
-		return false, "Already maxed!"
+		return false, "Already maxed"
 	end
 
 	if not self.free_choice_used then
@@ -225,7 +264,7 @@ function Shop:buyHandUpgrade(player, upgrade_index, bulk_count)
 		player.free_choice_used = true
 		upgrade.hand:upgrade()
 		upgrade.cost = upgrade.hand:getUpgradeCost()
-		return true, "Free upgrade applied!"
+		return true, "Free upgrade applied"
 	end
 
 	local count = bulk_count or 1
@@ -241,7 +280,7 @@ function Shop:buyHandUpgrade(player, upgrade_index, bulk_count)
 	end
 
 	if actual == 0 then
-		return false, "Already maxed!"
+		return false, "Already maxed"
 	end
 
 	if player.currency < total_cost then
@@ -253,7 +292,7 @@ function Shop:buyHandUpgrade(player, upgrade_index, bulk_count)
 		upgrade.hand:upgrade()
 	end
 	upgrade.cost = upgrade.hand:getUpgradeCost()
-	return true, "+" .. actual .. " levels!"
+	return true, "+" .. actual .. " levels"
 end
 
 function Shop:buyDie(player, shop_die_index, player_die_index)
@@ -261,25 +300,38 @@ function Shop:buyDie(player, shop_die_index, player_die_index)
 	if not shop_entry then
 		return false, "Invalid die"
 	end
+	local replacing_bench = type(player_die_index) == "table" and player_die_index.zone == "bench"
 
 	if not self.free_choice_used then
+		local ok, benched = player:replaceDie(player_die_index, shop_entry.die)
+		if not ok then
+			return false, "Pick a target die"
+		end
 		self.free_choice_used = true
 		player.free_choice_used = true
-		player:replaceDie(player_die_index, shop_entry.die)
 		table.remove(self.dice_inventory, shop_die_index)
 		self:appendRandomDieOffer()
-		return true, "Free replacement!"
+		if replacing_bench then
+			return true, "Free bench replacement"
+		end
+		return true, benched and "Free replacement; old die benched" or "Free replacement"
 	end
 
 	if player.currency < shop_entry.cost then
 		return false, "Not enough currency"
 	end
 
+	local ok, benched = player:replaceDie(player_die_index, shop_entry.die)
+	if not ok then
+		return false, "Pick a target die"
+	end
 	player.currency = player.currency - shop_entry.cost
-	player:replaceDie(player_die_index, shop_entry.die)
 	table.remove(self.dice_inventory, shop_die_index)
 	self:appendRandomDieOffer()
-	return true, "Die replaced!"
+	if replacing_bench then
+		return true, "Bench die replaced"
+	end
+	return true, benched and "Die replaced; old die benched" or "Die replaced"
 end
 
 function Shop:buyItem(player, item_index, target_die_index)
@@ -290,6 +342,9 @@ function Shop:buyItem(player, item_index, target_die_index)
 	if entry.kind == "sticker" then
 		return false, "Select a die to apply this sticker"
 	end
+	if entry.kind == "boost" then
+		return self:buyBoost(player, item_index)
+	end
 	local item = entry.data
 
 	if player.currency < entry.cost then
@@ -299,7 +354,7 @@ function Shop:buyItem(player, item_index, target_die_index)
 	if item.consumable then
 		local result = item.effect(item, { player = player })
 		if result == false then
-			return false, "Cannot use!"
+			return false, "Cannot use"
 		end
 		player.currency = player.currency - entry.cost
 		if item.dynamic_cost then
@@ -309,11 +364,11 @@ function Shop:buyItem(player, item_index, target_die_index)
 		else
 			table.remove(self.items_inventory, item_index)
 		end
-		return true, item.name .. " activated!"
+		return true, item.name .. " activated"
 	end
 
 	if item.target_scope == "dice" then
-		local target_die = player.dice_pool[target_die_index or 0]
+		local target_die = resolvePlayerDie(player, target_die_index)
 		if not target_die then
 			return false, "Pick a target die"
 		end
@@ -321,14 +376,33 @@ function Shop:buyItem(player, item_index, target_die_index)
 		player.currency = player.currency - entry.cost
 		target_die:addItem(purchased)
 		table.remove(self.items_inventory, item_index)
-		return true, "Die Mod applied!"
+		return true, "Die mod applied"
 	end
 
 	local purchased = item.clone and item:clone() or item
 	player.currency = player.currency - entry.cost
-	player:addItem(purchased)
+	local _, equip_msg = player:addItem(purchased)
 	table.remove(self.items_inventory, item_index)
-	return true, "Relic purchased!"
+	return true, equip_msg or "Relic added"
+end
+
+function Shop:buyBoost(player, item_index)
+	local entry = self.items_inventory[item_index]
+	if not entry or entry.kind ~= "boost" then
+		return false, "Invalid boost"
+	end
+	if player.currency < entry.cost then
+		return false, "Not enough currency"
+	end
+	local boost = entry.data
+	local purchased = boost.clone and boost:clone() or boost
+	local ok, msg = player:addBoost(purchased)
+	if not ok then
+		return false, msg or "Boost tray is full"
+	end
+	player.currency = player.currency - entry.cost
+	table.remove(self.items_inventory, item_index)
+	return true, "Boost added"
 end
 
 function Shop:buySticker(player, entry_index, die_index)
@@ -336,7 +410,7 @@ function Shop:buySticker(player, entry_index, die_index)
 	if not entry or entry.kind ~= "sticker" then
 		return false, "Invalid sticker"
 	end
-	local die = player.dice_pool[die_index]
+	local die = resolvePlayerDie(player, die_index)
 	if not die then
 		return false, "Invalid die"
 	end
@@ -349,7 +423,7 @@ function Shop:buySticker(player, entry_index, die_index)
 	end
 	player.currency = player.currency - entry.cost
 	table.remove(self.items_inventory, entry_index)
-	return true, "Sticker applied!"
+	return true, "Sticker applied"
 end
 
 return Shop

@@ -92,7 +92,7 @@ local function generateExtractions(c, hand_lookup)
 						local matched = { v1, v1, v1, v2, v2 }
 						local triple_score = xoak:calculateXOfAKindScore(3, { v1, v1, v1 })
 						local pair_score = pair_hand:calculateScore(nil, { v2, v2 })
-						local score = triple_score + pair_score + fh_hand.base_score
+						local score = triple_score + pair_score + fh_hand:getEffectiveBaseScore()
 						extractions[#extractions + 1] = { hand = fh_hand, matched = matched, score = score }
 					end
 				end

@@ -46,26 +46,31 @@ function SettingsState:init(opts)
 end
 
 local function drawSlider(label, x, y, w, value, key)
+	local row_h = 58
+	UI.drawRow(x, y, w, row_h, { color = UI.colors.panel_light, radius = 5 })
+
 	local h = 8
 	local knob_r = 12
-	local track_y = y + 22
+	local track_x = x + 16
+	local track_w = w - 32
+	local track_y = y + 36
 
 	love.graphics.setFont(Fonts.get(15))
 	UI.setColor(UI.colors.text)
-	love.graphics.print(label, x, y)
+	love.graphics.print(label, x + 16, y + 11)
 
 	local pct_text = tostring(math.floor(value * 100)) .. "%"
-	UI.setColor(UI.colors.text_dim)
-	love.graphics.printf(pct_text, x, y, w, "right")
+	UI.setColor(UI.colors.accent)
+	love.graphics.printf(pct_text, x + 16, y + 11, w - 32, "right")
 
 	UI.setColor(UI.colors.panel_light)
-	UI.roundRect("fill", x, track_y, w, h, 4)
+	UI.roundRect("fill", track_x, track_y, track_w, h, 4)
 
-	local fill_w = value * w
+	local fill_w = value * track_w
 	UI.setColor(UI.colors.accent)
-	UI.roundRect("fill", x, track_y, fill_w, h, 4)
+	UI.roundRect("fill", track_x, track_y, fill_w, h, 4)
 
-	local knob_x = x + fill_w
+	local knob_x = track_x + fill_w
 	local knob_y = track_y + h / 2
 	love.graphics.setColor(1, 1, 1, 1)
 	love.graphics.circle("fill", knob_x, knob_y, knob_r)
@@ -78,40 +83,29 @@ local function drawSlider(label, x, y, w, value, key)
 		y = track_y - knob_r,
 		w = w,
 		h = h + knob_r * 2,
-		track_x = x,
-		track_w = w,
+		track_x = track_x,
+		track_w = track_w,
 	}
 end
 
 local function drawToggle(label, x, y, w, value, key)
+	local row_h = 42
+	local hovered = UI.drawRow(x, y, w, row_h, { color = UI.colors.panel_light, radius = 5 })
 	love.graphics.setFont(Fonts.get(15))
 	UI.setColor(UI.colors.text)
-	love.graphics.print(label, x, y + 2)
+	love.graphics.print(label, x + 14, y + 12)
 
-	local box_size = 24
-	local bx = x + w - box_size
-	local by = y + 2
-
-	if value then
-		UI.setColor(UI.colors.green)
-	else
-		UI.setColor(UI.colors.panel_light)
-	end
-	UI.roundRect("fill", bx, by, box_size, box_size, 4)
-
-	if value then
-		love.graphics.setColor(1, 1, 1, 1)
-		love.graphics.setFont(Fonts.get(16))
-		love.graphics.printf("x", bx, by + 3, box_size, "center")
-	end
+	local switch = UI.drawSwitch(x + w - 60, y + 9, value)
 
 	return {
 		key = key,
-		x = bx,
-		y = by,
-		w = box_size,
-		h = box_size,
+		x = x,
+		y = y,
+		w = w,
+		h = row_h,
 		is_toggle = true,
+		hovered = hovered,
+		switch = switch,
 	}
 end
 
@@ -119,11 +113,9 @@ function SettingsState:draw()
 	local W, H = love.graphics.getDimensions()
 
 	if from_pause then
-		love.graphics.setColor(0, 0, 0, 0.75)
-		love.graphics.rectangle("fill", 0, 0, W, H)
+		UI.drawScrim(0.76)
 	else
-		UI.setColor(UI.colors.bg)
-		love.graphics.rectangle("fill", 0, 0, W, H)
+		UI.drawBackdrop()
 	end
 
 	if sub_view == "keybinds" then
@@ -134,77 +126,85 @@ function SettingsState:draw()
 end
 
 function SettingsState:drawMainView(W, H)
-	local panel_w, panel_h = 420, 500
+	local panel_w = math.min(760, W - 48)
+	local panel_h = math.min(540, H - 48)
 	local px = (W - panel_w) / 2
 	local py = (H - panel_h) / 2
 
-	UI.drawPanel(px, py, panel_w, panel_h, { border = UI.colors.accent, border_width = 2 })
+	UI.drawModalPanel(px, py, panel_w, panel_h, { label = "game controls", title = "Settings" })
 
-	love.graphics.setFont(Fonts.get(30))
-	UI.setColor(UI.colors.accent)
-	love.graphics.printf("SETTINGS", px, py + 16, panel_w, "center")
-
-	local content_x = px + 30
-	local content_w = panel_w - 60
-	local row_y = py + 70
+	local content_y = py + 88
+	local gap = 18
+	local col_w = (panel_w - 54 - gap) / 2
+	local left_x = px + 18
+	local right_x = left_x + col_w + gap
+	local row_y = content_y
 
 	self._sliders = {}
 	self._toggles = {}
 
-	local s1 = drawSlider("Master Volume", content_x, row_y, content_w, Settings.get("master_volume"), "master_volume")
+	UI.drawSectionLabel("sound", left_x, row_y - 24, col_w, UI.colors.accent)
+	local s1 = drawSlider("Master volume", left_x, row_y, col_w, Settings.get("master_volume"), "master_volume")
 	table.insert(self._sliders, s1)
-	row_y = row_y + 56
+	row_y = row_y + 68
 
-	local s2 = drawSlider("Music Volume", content_x, row_y, content_w, Settings.get("music_volume"), "music_volume")
+	local s2 = drawSlider("Music volume", left_x, row_y, col_w, Settings.get("music_volume"), "music_volume")
 	table.insert(self._sliders, s2)
-	row_y = row_y + 70
+	row_y = row_y + 82
 
+	UI.drawPanel(left_x, row_y, col_w, 86, { color = UI.colors.panel_deep, radius = 5 })
+	love.graphics.setFont(Fonts.get(13))
+	UI.setColor(UI.colors.text_dim)
+	love.graphics.printf("Audio changes apply immediately. Settings save when you leave this screen.", left_x + 14, row_y + 16, col_w - 28, "left")
+
+	row_y = content_y
+	UI.drawSectionLabel("table behavior", right_x, row_y - 24, col_w, UI.colors.accent)
 	local t1 = drawToggle(
-		"Pause on Unfocus",
-		content_x,
+		"Pause when window loses focus",
+		right_x,
 		row_y,
-		content_w,
+		col_w,
 		Settings.get("pause_on_unfocus"),
 		"pause_on_unfocus"
 	)
 	table.insert(self._toggles, t1)
-	row_y = row_y + 36
+	row_y = row_y + 50
 
-	local t2 = drawToggle("Screen Shake", content_x, row_y, content_w, Settings.get("screenshake"), "screenshake")
+	local t2 = drawToggle("Screen shake", right_x, row_y, col_w, Settings.get("screenshake"), "screenshake")
 	table.insert(self._toggles, t2)
-	row_y = row_y + 36
+	row_y = row_y + 50
 
-	local t3 = drawToggle("Show FPS", content_x, row_y, content_w, Settings.get("show_fps"), "show_fps")
+	local t3 = drawToggle("Show FPS", right_x, row_y, col_w, Settings.get("show_fps"), "show_fps")
 	table.insert(self._toggles, t3)
-	row_y = row_y + 36
+	row_y = row_y + 50
 
-	local t4 = drawToggle("VSync", content_x, row_y, content_w, Settings.get("vsync"), "vsync")
+	local t4 = drawToggle("VSync", right_x, row_y, col_w, Settings.get("vsync"), "vsync")
 	table.insert(self._toggles, t4)
-	row_y = row_y + 36
+	row_y = row_y + 50
 
-	local t5 = drawToggle("Fullscreen", content_x, row_y, content_w, Settings.get("fullscreen"), "fullscreen")
+	local t5 = drawToggle("Fullscreen", right_x, row_y, col_w, Settings.get("fullscreen"), "fullscreen")
 	table.insert(self._toggles, t5)
 
-	local btn_w, btn_h = 100, 44
+	local btn_w, btn_h = 138, 44
 	local btn_gap = 12
 	local btn_row_y = py + panel_h - 62
 	local total_btn_w = btn_w * 3 + btn_gap * 2
 	local btn_start_x = px + (panel_w - total_btn_w) / 2
 
 	self._back_hovered =
-		UI.drawButton("BACK", btn_start_x, btn_row_y, btn_w, btn_h, { font = Fonts.get(18), color = UI.colors.blue })
+		UI.drawButton("Back", btn_start_x, btn_row_y, btn_w, btn_h, { font = Fonts.get(18), color = UI.colors.blue })
 
 	self._keybinds_hovered = UI.drawButton(
-		"KEYS",
+		"Keybinds",
 		btn_start_x + btn_w + btn_gap,
 		btn_row_y,
 		btn_w,
 		btn_h,
-		{ font = Fonts.get(18), color = UI.colors.purple }
+		{ font = Fonts.get(18), color = UI.colors.accent_dim, hover_color = UI.colors.accent }
 	)
 
 	self._reset_hovered = UI.drawButton(
-		"RESET",
+		"Reset",
 		btn_start_x + (btn_w + btn_gap) * 2,
 		btn_row_y,
 		btn_w,
@@ -213,13 +213,13 @@ function SettingsState:drawMainView(W, H)
 	)
 
 	local focus_rects = {
-		{ x = content_x - 4, y = py + 66, w = content_w + 8, h = 48 },
-		{ x = content_x - 4, y = py + 122, w = content_w + 8, h = 48 },
-		{ x = content_x - 4, y = py + 194, w = content_w + 8, h = 30 },
-		{ x = content_x - 4, y = py + 230, w = content_w + 8, h = 30 },
-		{ x = content_x - 4, y = py + 266, w = content_w + 8, h = 30 },
-		{ x = content_x - 4, y = py + 302, w = content_w + 8, h = 30 },
-		{ x = content_x - 4, y = py + 338, w = content_w + 8, h = 30 },
+		{ x = left_x, y = content_y, w = col_w, h = 58 },
+		{ x = left_x, y = content_y + 68, w = col_w, h = 58 },
+		{ x = right_x, y = content_y, w = col_w, h = 42 },
+		{ x = right_x, y = content_y + 50, w = col_w, h = 42 },
+		{ x = right_x, y = content_y + 100, w = col_w, h = 42 },
+		{ x = right_x, y = content_y + 150, w = col_w, h = 42 },
+		{ x = right_x, y = content_y + 200, w = col_w, h = 42 },
 		{ x = btn_start_x, y = btn_row_y, w = btn_w, h = btn_h },
 		{ x = btn_start_x + btn_w + btn_gap, y = btn_row_y, w = btn_w, h = btn_h },
 		{ x = btn_start_x + (btn_w + btn_gap) * 2, y = btn_row_y, w = btn_w, h = btn_h },
@@ -231,20 +231,17 @@ function SettingsState:drawMainView(W, H)
 end
 
 function SettingsState:drawKeybindsView(W, H)
-	local panel_w, panel_h = 440, 458
+	local panel_w = math.min(720, W - 48)
+	local panel_h = math.min(520, H - 48)
 	local px = (W - panel_w) / 2
 	local py = (H - panel_h) / 2
 
-	UI.drawPanel(px, py, panel_w, panel_h, { border = UI.colors.purple, border_width = 2 })
-
-	love.graphics.setFont(Fonts.get(28))
-	UI.setColor(UI.colors.purple)
-	love.graphics.printf("KEYBINDS", px, py + 14, panel_w, "center")
+	UI.drawModalPanel(px, py, panel_w, panel_h, { label = "keyboard", title = "Keybinds", border = UI.colors.accent_dim })
 
 	local content_x = px + 24
 	local content_w = panel_w - 48
-	local row_y = py + 58
-	local row_h = 38
+	local row_y = py + 82
+	local row_h = 40
 
 	local mx, my = love.mouse.getPosition()
 	self._keybind_buttons = {}
@@ -253,14 +250,15 @@ function SettingsState:drawKeybindsView(W, H)
 		local y = row_y + (i - 1) * row_h
 		local current_key = Settings.get(action.setting)
 		local is_listening = (listening_action == action.setting)
+		UI.drawRow(content_x, y, content_w, row_h - 5, { color = is_listening and UI.colors.panel_deep or UI.colors.panel_light, radius = 5 })
 
 		love.graphics.setFont(Fonts.get(15))
 		UI.setColor(UI.colors.text)
-		love.graphics.print(action.label, content_x, y + 8)
+		love.graphics.print(action.label, content_x + 12, y + 9)
 
-		local badge_w = 90
+		local badge_w = 112
 		local badge_h = 28
-		local badge_x = content_x + content_w - badge_w
+		local badge_x = content_x + content_w - badge_w - 8
 		local badge_y = y + 4
 		local badge_hovered = UI.pointInRect(mx, my, badge_x, badge_y, badge_w, badge_h)
 
@@ -270,12 +268,12 @@ function SettingsState:drawKeybindsView(W, H)
 			UI.roundRect("fill", badge_x - 2, badge_y - 2, badge_w + 4, badge_h + 4, 6)
 			UI.setColor(UI.colors.accent)
 			UI.roundRect("fill", badge_x, badge_y, badge_w, badge_h, 4)
-			love.graphics.setColor(0.06, 0.06, 0.12, 1)
+			UI.setColor(UI.colors.panel_deep)
 			love.graphics.setFont(Fonts.get(13))
-			love.graphics.printf("...", badge_x, badge_y + 6, badge_w, "center")
+			love.graphics.printf("press key", badge_x, badge_y + 6, badge_w, "center")
 		else
 			if badge_hovered then
-				UI.setColor(UI.colors.panel_hover)
+				UI.setColor(UI.colors.accent_dim)
 			else
 				UI.setColor(UI.colors.panel_light)
 			end
@@ -298,11 +296,6 @@ function SettingsState:drawKeybindsView(W, H)
 			hovered = badge_hovered,
 			setting = action.setting,
 		}
-
-		if i < #keybind_actions then
-			love.graphics.setColor(UI.colors.text_dark[1], UI.colors.text_dark[2], UI.colors.text_dark[3], 0.3)
-			love.graphics.line(content_x, y + row_h - 1, content_x + content_w, y + row_h - 1)
-		end
 	end
 
 	local btn_w, btn_h = 140, 44
@@ -310,7 +303,7 @@ function SettingsState:drawKeybindsView(W, H)
 	local btn_row_y = py + panel_h - 62
 
 	self._kb_back_hovered = UI.drawButton(
-		"BACK",
+		"Back",
 		px + panel_w / 2 - btn_w - btn_gap / 2,
 		btn_row_y,
 		btn_w,
@@ -319,7 +312,7 @@ function SettingsState:drawKeybindsView(W, H)
 	)
 
 	self._kb_reset_hovered = UI.drawButton(
-		"RESET KEYS",
+		"Reset keys",
 		px + panel_w / 2 + btn_gap / 2,
 		btn_row_y,
 		btn_w,

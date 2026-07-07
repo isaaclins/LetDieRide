@@ -1,5 +1,6 @@
 local Class = require("objects/class")
 local Sticker = Class:extend()
+local unpackTable = table.unpack or unpack
 
 function Sticker:init(opts)
 	opts = opts or {}
@@ -38,7 +39,7 @@ function Sticker:clone()
 		stackable = self.stackable,
 		rarity = self.rarity,
 		svg_path = self.svg_path,
-		effect_hooks = { unpack(self.effect_hooks or {}) },
+		effect_hooks = { unpackTable(self.effect_hooks or {}) },
 		icon = self.icon,
 		schema_version = self.schema_version,
 	})

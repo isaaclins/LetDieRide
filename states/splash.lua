@@ -93,73 +93,74 @@ end
 
 function Splash:draw()
 	local W, H = love.graphics.getDimensions()
-
-	UI.setColor(UI.colors.bg)
-	love.graphics.rectangle("fill", 0, 0, W, H)
-
-	local dot_positions = {
-		[1] = { { 0.5, 0.5 } },
-		[2] = { { 0.27, 0.27 }, { 0.73, 0.73 } },
-		[3] = { { 0.27, 0.27 }, { 0.5, 0.5 }, { 0.73, 0.73 } },
-		[4] = { { 0.27, 0.27 }, { 0.73, 0.27 }, { 0.27, 0.73 }, { 0.73, 0.73 } },
-		[5] = { { 0.27, 0.27 }, { 0.73, 0.27 }, { 0.5, 0.5 }, { 0.27, 0.73 }, { 0.73, 0.73 } },
-		[6] = { { 0.27, 0.27 }, { 0.73, 0.27 }, { 0.27, 0.5 }, { 0.73, 0.5 }, { 0.27, 0.73 }, { 0.73, 0.73 } },
-	}
+	UI.drawBackdrop()
 
 	for _, d in ipairs(floating_dice) do
 		local sx = d.x + math.sin(d.phase) * d.sway_amount
 		love.graphics.push()
 		love.graphics.translate(sx + d.size / 2, d.y + d.size / 2)
 		love.graphics.rotate(d.rot)
-
-		local r = d.size * 0.15
-		love.graphics.setColor(0.95, 0.93, 0.88, d.alpha)
-		UI.roundRect("fill", -d.size / 2, -d.size / 2, d.size, d.size, r)
-
-		local dot_r = d.size * 0.075
-		local positions = dot_positions[d.value]
-		love.graphics.setColor(0.2, 0.2, 0.2, d.alpha * 0.9)
-		for _, pos in ipairs(positions) do
-			local dx = -d.size / 2 + pos[1] * d.size
-			local dy = -d.size / 2 + pos[2] * d.size
-			love.graphics.circle("fill", dx, dy, dot_r)
-		end
-
+		love.graphics.setColor(UI.colors.die_white[1], UI.colors.die_white[2], UI.colors.die_white[3], 0.26 * d.depth)
+		UI.roundRect("fill", -d.size / 2, -d.size / 2, d.size, d.size, d.size * 0.12)
+		love.graphics.setColor(0.05, 0.05, 0.05, 0.28 * d.depth)
+		love.graphics.circle("fill", 0, 0, d.size * 0.07)
 		love.graphics.pop()
 	end
 
-	local title_y = H * 0.18 + title_anim.y_off + math.sin(title_glow_time * 1.2) * 4
-	local title_scale = title_anim.scale + math.sin(title_glow_time * 0.8) * 0.01
+	local margin = math.max(32, W * 0.055)
+	local content_w = math.min(560, W * 0.48)
+	local title_y = math.max(78, H * 0.16)
 
-	love.graphics.push()
-	love.graphics.translate(W / 2, title_y + 32)
-	love.graphics.scale(title_scale, title_scale)
+	love.graphics.setFont(Fonts.get(18))
+	UI.setColor(UI.colors.accent)
+	love.graphics.print("dice roguelike", margin, title_y - 34)
 
-	love.graphics.setFont(Fonts.get(64))
-	local glow_alpha = (0.12 + 0.06 * math.sin(title_glow_time * 2)) * title_anim.alpha
-	love.graphics.setColor(1.0, 0.84, 0, glow_alpha)
-	for dx = -3, 3 do
-		for dy = -3, 3 do
-			if dx ~= 0 or dy ~= 0 then
-				love.graphics.printf("LET DIE RIDE!", dx - W / 2, dy - 32, W, "center")
-			end
-		end
+	love.graphics.setFont(Fonts.get(72))
+	love.graphics.setColor(UI.colors.text[1], UI.colors.text[2], UI.colors.text[3], title_anim.alpha)
+	love.graphics.printf("Let Die\nRide", margin, title_y, content_w, "left")
+
+	love.graphics.setFont(Fonts.get(18))
+	UI.setColor(UI.colors.text_dim)
+	love.graphics.printf(
+		"Roll a pool of dice, keep the best shape, then spend the winnings before the target outruns you.",
+		margin,
+		title_y + 168,
+		math.min(440, content_w),
+		"left"
+	)
+
+	local loop_y = title_y + 250
+	local chip_w = math.min(132, (content_w - 24) / 3)
+	local loop = {
+		{ "1", "Roll" },
+		{ "2", "Lock" },
+		{ "3", "Score" },
+	}
+	for i, entry in ipairs(loop) do
+		local x = margin + (i - 1) * (chip_w + 12)
+		UI.drawPanel(x, loop_y, chip_w, 72, { color = UI.colors.panel_deep, radius = 5 })
+		love.graphics.setFont(Fonts.get(13))
+		UI.setColor(UI.colors.accent)
+		love.graphics.print(entry[1], x + 12, loop_y + 10)
+		love.graphics.setFont(Fonts.get(20))
+		UI.setColor(UI.colors.text)
+		love.graphics.print(entry[2], x + 12, loop_y + 34)
 	end
 
-	love.graphics.setColor(1.0, 0.84, 0, title_anim.alpha)
-	love.graphics.printf("LET DIE RIDE!", -W / 2, -32, W, "center")
-	love.graphics.pop()
+	local panel_w = math.min(340, math.max(300, W * 0.30))
+	local panel_h = has_save and 430 or 360
+	local px = W - margin - panel_w
+	local py = math.max(70, (H - panel_h) / 2)
+	UI.drawPanel(px, py, panel_w, panel_h, { color = UI.colors.panel, border = UI.colors.accent_dim, border_width = 1, radius = 7 })
 
-	love.graphics.setFont(Fonts.get(22))
-	local visible = math.floor(subtitle_anim.chars)
-	local partial = subtitle_text:sub(1, visible)
-	love.graphics.setColor(UI.colors.text_dim[1], UI.colors.text_dim[2], UI.colors.text_dim[3], subtitle_anim.alpha)
-	love.graphics.printf(partial, 0, title_y + 80, W, "center")
+	love.graphics.setFont(Fonts.get(15))
+	UI.setColor(UI.colors.text_dim)
+	love.graphics.printf("choose a path", px + 22, py + 22, panel_w - 44, "left")
 
-	local btn_w, btn_h = 260, 56
-	local btn_x = (W - btn_w) / 2
-	local btn_y = H * 0.46
-
+	local btn_w = panel_w - 44
+	local btn_h = 50
+	local btn_x = px + 22
+	local btn_y = py + 58
 	local btn_idx = 1
 	local focus_idx = 0
 	splash_actions = {}
@@ -167,20 +168,18 @@ function Splash:draw()
 	if has_save then
 		focus_idx = focus_idx + 1
 		splash_actions[focus_idx] = "continue_game"
-		local ba = button_anims[btn_idx] or { alpha = 1, y_off = 0 }
-		love.graphics.setColor(1, 1, 1, ba.alpha)
-		self._continue_hovered = UI.drawButton(
-			"CONTINUE",
-			btn_x,
-			btn_y + ba.y_off,
-			btn_w,
-			btn_h,
-			{ font = Fonts.get(26), color = UI.colors.accent, hover_color = { 1.0, 0.90, 0.20, 1 } }
-		)
+		local ba = button_anims[btn_idx] or { y_off = 0 }
+		self._continue_hovered = UI.drawButton("Continue run", btn_x, btn_y + ba.y_off, btn_w, btn_h, {
+			font = Fonts.get(22),
+			color = UI.colors.accent,
+			hover_color = UI.colors.accent_soft,
+			text_color = UI.colors.bg,
+			radius = 5,
+		})
 		if splash_focus == focus_idx then
-			UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h)
+			UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h, 5)
 		end
-		btn_y = btn_y + 68
+		btn_y = btn_y + 62
 		btn_idx = btn_idx + 1
 	else
 		self._continue_hovered = false
@@ -188,97 +187,76 @@ function Splash:draw()
 
 	focus_idx = focus_idx + 1
 	splash_actions[focus_idx] = "start_game"
-	local ba = button_anims[btn_idx] or { alpha = 1, y_off = 0 }
-	self._new_game_hovered = UI.drawButton(
-		"NEW GAME",
-		btn_x,
-		btn_y + ba.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(26), color = UI.colors.green, hover_color = UI.colors.green_light }
-	)
+	local ba = button_anims[btn_idx] or { y_off = 0 }
+	self._new_game_hovered = UI.drawButton("New run", btn_x, btn_y + ba.y_off, btn_w, btn_h, {
+		font = Fonts.get(22),
+		color = UI.colors.green,
+		hover_color = UI.colors.green_light,
+		radius = 5,
+	})
 	if splash_focus == focus_idx then
-		UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h)
+		UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h, 5)
 	end
 	btn_idx = btn_idx + 1
+	btn_y = btn_y + 62
 
 	focus_idx = focus_idx + 1
 	splash_actions[focus_idx] = "tutorial"
-	ba = button_anims[btn_idx] or { alpha = 1, y_off = 0 }
-	self._tutorial_hovered = UI.drawButton(
-		"TUTORIAL",
-		btn_x,
-		btn_y + 68 + ba.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(26), color = UI.colors.blue, hover_color = UI.colors.blue_hover }
-	)
+	ba = button_anims[btn_idx] or { y_off = 0 }
+	self._tutorial_hovered = UI.drawButton("Learn the table", btn_x, btn_y + ba.y_off, btn_w, btn_h, {
+		font = Fonts.get(20),
+		color = UI.colors.blue,
+		hover_color = UI.colors.blue_hover,
+		radius = 5,
+	})
 	if splash_focus == focus_idx then
-		UI.drawFocusRect(btn_x, btn_y + 68 + ba.y_off, btn_w, btn_h)
+		UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h, 5)
 	end
 	btn_idx = btn_idx + 1
+	btn_y = btn_y + 62
 
 	focus_idx = focus_idx + 1
 	splash_actions[focus_idx] = "open_settings"
-	ba = button_anims[btn_idx] or { alpha = 1, y_off = 0 }
-	self._settings_hovered = UI.drawButton(
-		"SETTINGS",
-		btn_x,
-		btn_y + 136 + ba.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(26), color = UI.colors.panel_light, hover_color = UI.colors.panel_hover }
-	)
+	ba = button_anims[btn_idx] or { y_off = 0 }
+	self._settings_hovered = UI.drawButton("Settings", btn_x, btn_y + ba.y_off, btn_w, btn_h, {
+		font = Fonts.get(20),
+		color = UI.colors.panel_light,
+		hover_color = UI.colors.panel_hover,
+		radius = 5,
+	})
 	if splash_focus == focus_idx then
-		UI.drawFocusRect(btn_x, btn_y + 136 + ba.y_off, btn_w, btn_h)
+		UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h, 5)
 	end
 	btn_idx = btn_idx + 1
+	btn_y = btn_y + 62
 
 	focus_idx = focus_idx + 1
 	splash_actions[focus_idx] = "exit"
-	ba = button_anims[btn_idx] or { alpha = 1, y_off = 0 }
-	self._exit_hovered = UI.drawButton(
-		"EXIT",
-		btn_x,
-		btn_y + 204 + ba.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(26), color = UI.colors.red, hover_color = { 0.95, 0.30, 0.30, 1 } }
-	)
+	ba = button_anims[btn_idx] or { y_off = 0 }
+	self._exit_hovered = UI.drawButton("Exit", btn_x, btn_y + ba.y_off, btn_w, btn_h, {
+		font = Fonts.get(20),
+		color = UI.colors.red,
+		hover_color = UI.colors.red_flash,
+		radius = 5,
+	})
 	if splash_focus == focus_idx then
-		UI.drawFocusRect(btn_x, btn_y + 204 + ba.y_off, btn_w, btn_h)
+		UI.drawFocusRect(btn_x, btn_y + ba.y_off, btn_w, btn_h, 5)
 	end
-
 	splash_btn_count = focus_idx
 
-	love.graphics.setFont(Fonts.get(14))
-	love.graphics.setColor(UI.colors.text_dark[1], UI.colors.text_dark[2], UI.colors.text_dark[3], footer_anim.alpha)
-	love.graphics.printf("Roll. Lock. Score. Survive.", 0, H - 40, W, "center")
-
-	local ver_font = Fonts.get(13)
-	love.graphics.setFont(ver_font)
-	love.graphics.setColor(
-		UI.colors.text_dark[1],
-		UI.colors.text_dark[2],
-		UI.colors.text_dark[3],
-		footer_anim.alpha * 0.6
-	)
-	love.graphics.print("v" .. Updater.getVersion(), 12, H - 40)
+	love.graphics.setFont(Fonts.get(12))
+	UI.setColor(UI.colors.text_dark)
+	love.graphics.print("v" .. Updater.getVersion(), margin, H - 30)
 
 	self._update_hovered = false
 	if Updater.isUpdateAvailable() then
-		local update_font = Fonts.get(14)
-		love.graphics.setFont(update_font)
-		local update_text = "v" .. Updater.getLatestVersion() .. " available — click to download"
-		local tw = update_font:getWidth(update_text)
-		local tx = W - tw - 14
-		local ty = H - 26
-
+		local update_text = "v" .. Updater.getLatestVersion() .. " available"
+		local tw = Fonts.get(12):getWidth(update_text)
+		local tx = W - margin - tw
+		local ty = H - 30
 		local mx, my = love.mouse.getPosition()
-		self._update_hovered = mx >= tx and mx <= tx + tw and my >= ty and my <= ty + update_font:getHeight()
-
-		local alpha = self._update_hovered and footer_anim.alpha or (footer_anim.alpha * 0.8)
-		love.graphics.setColor(UI.colors.green[1], UI.colors.green[2], UI.colors.green[3], alpha)
+		self._update_hovered = mx >= tx and mx <= tx + tw and my >= ty and my <= ty + 16
+		UI.setColor(UI.colors.green)
 		love.graphics.print(update_text, tx, ty)
 	end
 end

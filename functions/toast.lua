@@ -1,4 +1,5 @@
 local Fonts = require("functions/fonts")
+local UI = require("functions/ui")
 
 local Toast = {}
 
@@ -10,10 +11,10 @@ local SLIDE_SPEED = 12
 local FADE_SPEED = 4
 
 local type_colors = {
-	success = { 0.20, 0.78, 0.40, 1 },
-	error = { 0.90, 0.22, 0.22, 1 },
-	info = { 1.00, 0.84, 0.00, 1 },
-	neutral = { 0.55, 0.55, 0.65, 1 },
+	success = UI.colors.green,
+	error = UI.colors.red,
+	info = UI.colors.accent,
+	neutral = UI.colors.text_dark,
 }
 
 function Toast.show(text, toast_type)
@@ -78,25 +79,27 @@ function Toast.draw()
 	local toast_h = font:getHeight() + 16
 
 	for idx, t in ipairs(active_toasts) do
-		local stack_offset = (idx - 1) * (toast_h + 6)
-		local toast_w = math.min(500, font:getWidth(t.text) + 40)
-		local tx = (W - toast_w) / 2
-		local ty = H - 90 - stack_offset + t.y_off
+		local stack_offset = (idx - 1) * (toast_h + 8)
+		local toast_w = math.min(520, font:getWidth(t.text) + 54)
+		local tx = W - toast_w - 24
+		local ty = 88 + stack_offset - t.y_off
 
 		local accent = type_colors[t.toast_type] or type_colors.info
 
-		love.graphics.setColor(0.08, 0.08, 0.15, 0.92 * t.alpha)
-		love.graphics.rectangle("fill", tx, ty, toast_w, toast_h, 6, 6)
+		love.graphics.setColor(UI.colors.shadow[1], UI.colors.shadow[2], UI.colors.shadow[3], 0.30 * t.alpha)
+		UI.roundRect("fill", tx + 5, ty + 7, toast_w, toast_h, 6)
+		love.graphics.setColor(UI.colors.panel[1], UI.colors.panel[2], UI.colors.panel[3], 0.96 * t.alpha)
+		UI.roundRect("fill", tx, ty, toast_w, toast_h, 6)
 
 		love.graphics.setColor(accent[1], accent[2], accent[3], t.alpha)
-		love.graphics.rectangle("fill", tx, ty, 4, toast_h, 3, 3)
+		UI.roundRect("fill", tx, ty, 5, toast_h, 3)
 
 		love.graphics.setColor(accent[1], accent[2], accent[3], 0.08 * t.alpha)
-		love.graphics.rectangle("fill", tx, ty, toast_w, toast_h, 6, 6)
+		UI.roundRect("fill", tx, ty, toast_w, toast_h, 6)
 
-		love.graphics.setColor(1, 1, 1, t.alpha)
+		love.graphics.setColor(UI.colors.text[1], UI.colors.text[2], UI.colors.text[3], t.alpha)
 		love.graphics.setFont(font)
-		love.graphics.printf(t.text, tx + 14, ty + 8, toast_w - 28, "center")
+		love.graphics.printf(t.text, tx + 18, ty + 8, toast_w - 30, "left")
 	end
 end
 

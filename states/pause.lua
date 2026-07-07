@@ -30,91 +30,76 @@ function Pause:draw()
 	end
 
 	local W, H = love.graphics.getDimensions()
-
-	love.graphics.setColor(0, 0, 0, 0.55 * panel_anim.alpha)
+	love.graphics.setColor(0, 0, 0, 0.64 * panel_anim.alpha)
 	love.graphics.rectangle("fill", 0, 0, W, H)
 
-	local panel_w, panel_h = 320, 370
+	local panel_w = math.min(420, W - 64)
+	local panel_h = 330
 	local px = (W - panel_w) / 2
 	local py = (H - panel_h) / 2
-
 	love.graphics.push()
 	love.graphics.translate(px + panel_w / 2, py + panel_h / 2)
 	love.graphics.scale(panel_anim.scale, panel_anim.scale)
 	love.graphics.translate(-(px + panel_w / 2), -(py + panel_h / 2))
-
-	UI.drawPanel(px, py, panel_w, panel_h, { border = UI.colors.accent, border_width = 2 })
-
-	love.graphics.setFont(Fonts.get(36))
-	UI.setColor(UI.colors.accent)
-	love.graphics.printf("PAUSED", px, py + 24, panel_w, "center")
-
-	local btn_w, btn_h = 220, 48
-	local btn_x = px + (panel_w - btn_w) / 2
-	local btn_y = py + 84
-
-	local ba1 = btn_anims[1] or { alpha = 1, y_off = 0 }
-	self._resume_hovered = UI.drawButton(
-		"RESUME",
-		btn_x,
-		btn_y + ba1.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(22), color = UI.colors.green, hover_color = UI.colors.green_light }
-	)
-	if pause_focus == 1 then
-		UI.drawFocusRect(btn_x, btn_y + ba1.y_off, btn_w, btn_h)
-	end
-
-	local ba2 = btn_anims[2] or { alpha = 1, y_off = 0 }
-	self._settings_hovered = UI.drawButton(
-		"SETTINGS",
-		btn_x,
-		btn_y + 60 + ba2.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(22), color = UI.colors.panel_light, hover_color = UI.colors.panel_hover }
-	)
-	if pause_focus == 2 then
-		UI.drawFocusRect(btn_x, btn_y + 60 + ba2.y_off, btn_w, btn_h)
-	end
-
-	local ba3 = btn_anims[3] or { alpha = 1, y_off = 0 }
-	self._menu_hovered = UI.drawButton(
-		"SAVE & MENU",
-		btn_x,
-		btn_y + 120 + ba3.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(22), color = UI.colors.blue }
-	)
-	if pause_focus == 3 then
-		UI.drawFocusRect(btn_x, btn_y + 120 + ba3.y_off, btn_w, btn_h)
-	end
-
-	local ba4 = btn_anims[4] or { alpha = 1, y_off = 0 }
-	self._exit_hovered = UI.drawButton(
-		"SAVE & EXIT",
-		btn_x,
-		btn_y + 180 + ba4.y_off,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(22), color = UI.colors.red, hover_color = { 0.95, 0.30, 0.30, 1 } }
-	)
-	if pause_focus == 4 then
-		UI.drawFocusRect(btn_x, btn_y + 180 + ba4.y_off, btn_w, btn_h)
-	end
+	UI.drawPanel(px, py, panel_w, panel_h, { color = UI.colors.panel, border = UI.colors.accent_dim, border_width = 1, radius = 7 })
 
 	love.graphics.setFont(Fonts.get(13))
 	UI.setColor(UI.colors.text_dark)
-	love.graphics.printf("Press Escape to resume", px, py + panel_h - 44, panel_w, "center")
+	love.graphics.printf("table paused", px + 24, py + 24, panel_w - 48, "left")
+	love.graphics.setFont(Fonts.get(38))
+	UI.setColor(UI.colors.text)
+	love.graphics.printf("Take a beat", px + 24, py + 42, panel_w - 48, "left")
 
-	local seed = RNG.getSeed()
-	if #seed > 0 then
-		UI.setColor(UI.colors.text_dim)
-		love.graphics.printf("Seed: " .. seed, px, py + panel_h - 24, panel_w, "center")
+	local btn_w = panel_w - 48
+	local btn_h = 44
+	local btn_x = px + 24
+	local btn_y = py + 104
+
+	self._resume_hovered = UI.drawButton("Resume", btn_x, btn_y, btn_w, btn_h, {
+		font = Fonts.get(20),
+		color = UI.colors.green,
+		hover_color = UI.colors.green_light,
+		radius = 5,
+	})
+	if pause_focus == 1 then
+		UI.drawFocusRect(btn_x, btn_y, btn_w, btn_h, 5)
 	end
 
+	self._settings_hovered = UI.drawButton("Settings", btn_x, btn_y + 54, btn_w, btn_h, {
+		font = Fonts.get(18),
+		color = UI.colors.panel_light,
+		hover_color = UI.colors.panel_hover,
+		radius = 5,
+	})
+	if pause_focus == 2 then
+		UI.drawFocusRect(btn_x, btn_y + 54, btn_w, btn_h, 5)
+	end
+
+	self._menu_hovered = UI.drawButton("Save and menu", btn_x, btn_y + 108, btn_w, btn_h, {
+		font = Fonts.get(18),
+		color = UI.colors.blue,
+		hover_color = UI.colors.blue_hover,
+		radius = 5,
+	})
+	if pause_focus == 3 then
+		UI.drawFocusRect(btn_x, btn_y + 108, btn_w, btn_h, 5)
+	end
+
+	self._exit_hovered = UI.drawButton("Save and exit", btn_x, btn_y + 162, btn_w, btn_h, {
+		font = Fonts.get(18),
+		color = UI.colors.red,
+		hover_color = UI.colors.red_flash,
+		radius = 5,
+	})
+	if pause_focus == 4 then
+		UI.drawFocusRect(btn_x, btn_y + 162, btn_w, btn_h, 5)
+	end
+
+	love.graphics.setFont(Fonts.get(12))
+	UI.setColor(UI.colors.text_dark)
+	local seed = RNG.getSeed()
+	local footer = #seed > 0 and ("Esc resumes  |  seed " .. seed) or "Esc resumes"
+	love.graphics.printf(footer, px + 24, py + panel_h - 28, panel_w - 48, "center")
 	love.graphics.pop()
 end
 

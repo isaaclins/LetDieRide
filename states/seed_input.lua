@@ -42,113 +42,109 @@ end
 
 function SeedInput:draw()
 	local W, H = love.graphics.getDimensions()
+	UI.drawBackdrop()
 
-	UI.setColor(UI.colors.bg)
-	love.graphics.rectangle("fill", 0, 0, W, H)
+	local margin = math.max(30, W * 0.06)
+	local left_w = math.min(430, W * 0.42)
+	local top = math.max(78, H * 0.16)
 
-	love.graphics.setFont(Fonts.get(36))
-	love.graphics.setColor(UI.colors.accent[1], UI.colors.accent[2], UI.colors.accent[3], title_anim.alpha)
-	love.graphics.printf("ENTER SEED", 0, H * 0.18 + title_anim.y_off, W, "center")
+	love.graphics.setFont(Fonts.get(14))
+	UI.setColor(UI.colors.accent)
+	love.graphics.print("run setup", margin, top - 32)
 
-	love.graphics.setFont(Fonts.get(16))
-	love.graphics.setColor(UI.colors.text_dim[1], UI.colors.text_dim[2], UI.colors.text_dim[3], title_anim.alpha)
+	love.graphics.setFont(Fonts.get(48))
+	love.graphics.setColor(UI.colors.text[1], UI.colors.text[2], UI.colors.text[3], title_anim.alpha)
+	love.graphics.printf("Name the roll", margin, top, left_w, "left")
+
+	love.graphics.setFont(Fonts.get(17))
+	UI.setColor(UI.colors.text_dim)
 	love.graphics.printf(
-		"Same seed = same run. Share seeds with friends!",
-		0,
-		H * 0.18 + 50 + title_anim.y_off,
-		W,
-		"center"
+		"Use a seed when you want the same shop order, boss sequence, and dice outcomes. Leave it blank when you just want a fresh table.",
+		margin,
+		top + 72,
+		left_w,
+		"left"
 	)
 
-	local box_w, box_h = 400, 52
-	local box_x = (W - box_w) / 2
-	local box_y = H * 0.40
+	local info_y = top + 178
+	UI.drawPanel(margin, info_y, left_w, 118, { color = UI.colors.panel_deep, radius = 6 })
+	love.graphics.setFont(Fonts.get(13))
+	UI.setColor(UI.colors.text_dim)
+	love.graphics.printf("Players look here first when they care about sharing a run.", margin + 16, info_y + 16, left_w - 32, "left")
+	love.graphics.setFont(Fonts.get(18))
+	UI.setColor(UI.colors.accent)
+	love.graphics.printf("Same seed, same route.", margin + 16, info_y + 66, left_w - 32, "left")
 
+	local panel_w = math.min(440, W - margin * 2 - left_w - 42)
+	panel_w = math.max(360, panel_w)
+	local px = W - margin - panel_w
+	local py = math.max(94, H * 0.22)
+	UI.drawPanel(px, py, panel_w, 300, { color = UI.colors.panel, border = UI.colors.accent_dim, border_width = 1, radius = 7 })
+
+	love.graphics.setFont(Fonts.get(12))
+	UI.setColor(UI.colors.text_dark)
+	love.graphics.printf("seed", px + 24, py + 22, panel_w - 48, "left")
+
+	local box_w, box_h = panel_w - 48, 58
+	local box_x = px + 24
+	local box_y = py + 50
 	love.graphics.push()
 	local bx_cx = box_x + box_w / 2
 	local bx_cy = box_y + box_h / 2
 	love.graphics.translate(bx_cx, bx_cy)
 	love.graphics.scale(input_pop.scale, input_pop.scale)
 	love.graphics.translate(-bx_cx, -bx_cy)
-
-	UI.drawPanel(box_x, box_y, box_w, box_h, { border = UI.colors.accent, border_width = 2 })
+	UI.drawPanel(box_x, box_y, box_w, box_h, { color = UI.colors.panel_deep, border = UI.colors.accent, border_width = 1, radius = 5 })
 
 	if #input_text > 0 then
-		love.graphics.setFont(Fonts.get(24))
 		local font = Fonts.get(24)
+		love.graphics.setFont(font)
 		local text_w = font:getWidth(input_text)
 		local text_y = box_y + (box_h - font:getHeight()) / 2
-
 		if text_selected then
-			love.graphics.setColor(0.25, 0.45, 0.85, 0.45)
+			love.graphics.setColor(UI.colors.blue[1], UI.colors.blue[2], UI.colors.blue[3], 0.35)
 			UI.roundRect("fill", box_x + 14, text_y - 2, text_w + 4, font:getHeight() + 4, 3)
 		end
-
 		UI.setColor(UI.colors.text)
 		love.graphics.printf(input_text, box_x + 16, text_y, box_w - 32, "left")
-
 		if not text_selected then
-			local cursor_alpha = 0.5 + 0.5 * math.sin(cursor_blink * math.pi * 2)
-			love.graphics.setColor(1, 1, 1, cursor_alpha)
-			love.graphics.rectangle("fill", box_x + 16 + text_w, box_y + 10, 2, box_h - 20)
+			local cursor_alpha = 0.45 + 0.55 * math.sin(cursor_blink * math.pi * 2)
+			love.graphics.setColor(UI.colors.accent[1], UI.colors.accent[2], UI.colors.accent[3], cursor_alpha)
+			love.graphics.rectangle("fill", box_x + 16 + text_w, box_y + 12, 2, box_h - 24)
 		end
 	else
 		love.graphics.setFont(Fonts.get(16))
 		UI.setColor(UI.colors.text_dark)
-		love.graphics.printf(
-			placeholder,
-			box_x + 16,
-			box_y + (box_h - Fonts.get(16):getHeight()) / 2,
-			box_w - 32,
-			"center"
-		)
+		love.graphics.printf("blank = random seed", box_x + 16, box_y + 20, box_w - 32, "left")
 	end
-
 	love.graphics.pop()
 
-	local btn_w, btn_h = 260, 52
-	local btn_x = (W - btn_w) / 2
-	local btn_y = H * 0.55
-
-	if start_glow > 0.1 then
-		local glow_a = 0.1 + 0.08 * math.sin(love.timer.getTime() * 3)
-		love.graphics.setColor(UI.colors.green[1], UI.colors.green[2], UI.colors.green[3], glow_a * start_glow)
-		UI.roundRect("fill", btn_x - 4, btn_y - 4, btn_w + 8, btn_h + 8, 12)
-	end
-
-	local start_label = #input_text > 0 and "START" or "START (RANDOM SEED)"
-	self._start_hovered = UI.drawButton(
-		start_label,
-		btn_x,
-		btn_y,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(20), color = UI.colors.green, hover_color = UI.colors.green_light }
-	)
-
-	local paste_btn_w = 80
-	local paste_gap = 10
-	self._paste_hovered = UI.drawButton(
-		"PASTE",
-		btn_x + btn_w + paste_gap,
-		btn_y,
-		paste_btn_w,
-		btn_h,
-		{ font = Fonts.get(16), color = UI.colors.panel_light, hover_color = UI.colors.panel_hover }
-	)
-
-	self._back_hovered = UI.drawButton(
-		"BACK",
-		btn_x,
-		btn_y + 66,
-		btn_w,
-		btn_h,
-		{ font = Fonts.get(20), color = UI.colors.red, hover_color = { 0.95, 0.30, 0.30, 1 } }
-	)
-
-	love.graphics.setFont(Fonts.get(13))
+	love.graphics.setFont(Fonts.get(12))
 	UI.setColor(UI.colors.text_dark)
-	love.graphics.printf("Alphanumeric characters only (A-Z, 0-9)", 0, H * 0.40 + 60, W, "center")
+	love.graphics.printf("A-Z and 0-9, up to 16 characters", box_x, box_y + box_h + 10, box_w, "left")
+
+	local btn_y = box_y + 104
+	local start_label = #input_text > 0 and "Start seeded run" or "Start random run"
+	self._start_hovered = UI.drawButton(start_label, box_x, btn_y, box_w, 52, {
+		font = Fonts.get(19),
+		color = UI.colors.green,
+		hover_color = UI.colors.green_light,
+		radius = 5,
+	})
+
+	local small_w = (box_w - 12) / 2
+	self._paste_hovered = UI.drawButton("Paste", box_x, btn_y + 66, small_w, 44, {
+		font = Fonts.get(16),
+		color = UI.colors.panel_light,
+		hover_color = UI.colors.panel_hover,
+		radius = 5,
+	})
+	self._back_hovered = UI.drawButton("Back", box_x + small_w + 12, btn_y + 66, small_w, 44, {
+		font = Fonts.get(16),
+		color = UI.colors.red,
+		hover_color = UI.colors.red_flash,
+		radius = 5,
+	})
 end
 
 function SeedInput:getSeed()

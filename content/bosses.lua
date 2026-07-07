@@ -5,7 +5,8 @@ local function createBosses()
 	return {
 		Boss:new({
 			name = "The Lockdown",
-			description = "Locks 30% of your dice to random values",
+			description = "Locks 30% of active dice to random values",
+			bench_rule = "Benched dice are safe; swap your fragile dice out before the boss.",
 			icon = "X",
 			modifier = function(self, context)
 				if context and context.player and #context.player.dice_pool > 0 then
@@ -45,7 +46,8 @@ local function createBosses()
 		}),
 		Boss:new({
 			name = "The Inverter",
-			description = "All dice values are inverted (1/6, 2/5, 3/4)",
+			description = "All active dice values are inverted (1/6, 2/5, 3/4)",
+			bench_rule = "Only dice on the table invert; the bench keeps its printed values.",
 			icon = "~",
 			modifier = function(self, context)
 				if context and context.player then
@@ -60,7 +62,8 @@ local function createBosses()
 		}),
 		Boss:new({
 			name = "The Collector",
-			description = "Lose one random die after this round (replaced with Normal)",
+			description = "One active die is replaced with Normal after this round",
+			bench_rule = "The bench is protected; park rare dice there before scoring.",
 			icon = "?",
 			modifier = function(self, context)
 				if context and context.player then
@@ -70,13 +73,15 @@ local function createBosses()
 			revert = function(self, context)
 				if context and context.collector_active and context.player then
 					local Die = require("objects/die")
-					local idx = RNG.random(1, #context.player.dice_pool)
-					context.player.dice_pool[idx] = Die:new({
-						name = "Normal Die",
-						color = "black",
-						die_type = "Normal",
-						ability_name = "None",
-					})
+					if #context.player.dice_pool > 0 then
+						local idx = RNG.random(1, #context.player.dice_pool)
+						context.player.dice_pool[idx] = Die:new({
+							name = "Normal Die",
+							color = "black",
+							die_type = "Normal",
+							ability_name = "None",
+						})
+					end
 					context.collector_active = false
 				end
 			end,
@@ -84,6 +89,7 @@ local function createBosses()
 		Boss:new({
 			name = "The Miser",
 			description = "Rerolls reduced by 2 this round",
+			bench_rule = "Your dice are untouched; bring builds that need fewer rerolls.",
 			icon = "-",
 			modifier = function(self, context)
 				if context and context.player then
@@ -99,7 +105,8 @@ local function createBosses()
 		}),
 		Boss:new({
 			name = "The Silencer",
-			description = "All dice abilities are suppressed this round",
+			description = "Active dice abilities are suppressed this round",
+			bench_rule = "Benched abilities are already inactive, so benching protects future turns.",
 			icon = "!",
 			modifier = function(self, context)
 				if context then

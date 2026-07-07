@@ -1,3 +1,5 @@
+local UI = require("functions/ui")
+
 local Transition = {}
 
 local state = "none"
@@ -46,7 +48,7 @@ function Transition.draw()
 	if state == "none" or alpha <= 0 then
 		return
 	end
-	love.graphics.setColor(0.04, 0.04, 0.08, alpha)
+	love.graphics.setColor(UI.colors.bg[1], UI.colors.bg[2], UI.colors.bg[3], alpha)
 	love.graphics.rectangle("fill", 0, 0, love.graphics.getDimensions())
 	love.graphics.setColor(1, 1, 1, 1)
 end

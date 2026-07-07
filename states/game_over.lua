@@ -15,6 +15,33 @@ local shake = { x = 0, y = 0, intensity = 0 }
 local drift_spawned = false
 local go_focus = 1
 
+local function getDieColor(die)
+	if die.color == "blue" then
+		return UI.colors.die_blue
+	elseif die.color == "green" then
+		return UI.colors.die_green
+	elseif die.color == "red" then
+		return UI.colors.die_red
+	end
+	return UI.colors.die_black
+end
+
+local function drawDiceGrid(dice, x, y, w, die_size, prefix)
+	local gap = 8
+	local max_per_row = math.max(1, math.floor((w + gap) / (die_size + gap)))
+	for i, die in ipairs(dice or {}) do
+		local row = math.floor((i - 1) / max_per_row)
+		local col = (i - 1) % max_per_row
+		local dx = x + col * (die_size + gap)
+		local dy = y + row * (die_size + 24)
+		UI.drawDie(dx, dy, die_size, die.value, getDieColor(die), nil, false, false, die.glow_color, false, die.items, nil, nil, nil, die.stickers)
+		love.graphics.setFont(Fonts.get(9))
+		UI.setColor(UI.colors.text_dim)
+		love.graphics.printf(prefix .. i, dx - 8, dy + die_size + 3, die_size + 16, "center")
+	end
+	return math.max(1, math.ceil(#(dice or {}) / max_per_row))
+end
+
 function GameOver:init()
 	time_elapsed = 0
 	drift_spawned = false
@@ -87,154 +114,126 @@ function GameOver:draw(player)
 	love.graphics.push()
 	love.graphics.translate(shake.x, shake.y)
 
-	love.graphics.setColor(0.03, 0.03, 0.06, 1)
-	love.graphics.rectangle("fill", 0, 0, W, H)
+	UI.drawBackdrop()
+	love.graphics.setColor(UI.colors.red[1], UI.colors.red[2], UI.colors.red[3], 0.08)
+	love.graphics.circle("fill", W * 0.22, H * 0.26, math.max(W, H) * 0.28)
 
-	love.graphics.setColor(0.9, 0.15, 0.15, 0.04)
-	for i = 1, 6 do
-		local r = 40 + i * 50 + math.sin(time_elapsed * 0.5 + i) * 15
-		love.graphics.circle("fill", W / 2, H * 0.3, r)
+	local margin = W < 1120 and 32 or 56
+	local top = H < 620 and 62 or 82
+	local left_w = math.min(380, W * 0.36)
+	local right_x = margin + left_w + 28
+	local right_w = W - right_x - margin
+	local content_h = H - top - 92
+
+	love.graphics.setFont(Fonts.get(13))
+	UI.setColor(UI.colors.red)
+	love.graphics.print("run ended", margin, top)
+	love.graphics.setFont(Fonts.get((W < 1400 or H < 760) and 54 or 68))
+	UI.setColor(UI.colors.text)
+	love.graphics.printf("The table caught up.", margin, top + 20 + title_anim.y * 0.05, left_w, "left")
+
+	local stat_y = top + 154
+	local stat_h = 70
+	local round_value = math.floor(UI.lerp(0, player.round, math.min(1, math.max(0, (time_elapsed - 1.0) / 0.55))))
+	UI.drawMetric("round reached", tostring(round_value), margin, stat_y, left_w, stat_h, {
+		value_font = Fonts.get(34),
+		value_color = UI.colors.accent,
+	})
+	UI.drawMetric("final chips", UI.abbreviate(player.currency), margin, stat_y + stat_h + 12, left_w, stat_h, {
+		value_font = Fonts.get(34),
+		value_color = UI.colors.green_light,
+	})
+
+	if player.seed and #player.seed > 0 then
+		UI.drawPanel(margin, stat_y + (stat_h + 12) * 2, left_w, 54, { color = UI.colors.panel_deep, radius = 5 })
+		love.graphics.setFont(Fonts.get(11))
+		UI.setColor(UI.colors.text_dark)
+		love.graphics.print("seed", margin + 14, stat_y + (stat_h + 12) * 2 + 10)
+		love.graphics.setFont(Fonts.get(15))
+		UI.setColor(UI.colors.text_dim)
+		love.graphics.print(player.seed, margin + 14, stat_y + (stat_h + 12) * 2 + 28)
 	end
 
-	love.graphics.push()
-	love.graphics.translate(W / 2, H * 0.18 + title_anim.y + 26)
-	love.graphics.scale(title_anim.scale, title_anim.scale)
-	love.graphics.setFont(Fonts.get(52))
+	UI.drawModalPanel(right_x, top, right_w, content_h, {
+		label = "run recap",
+		title = "What you built",
+		border = UI.colors.red,
+		border_width = 1,
+	})
 
-	love.graphics.setColor(0.9, 0.12, 0.12, title_anim.alpha * 0.2)
-	for dx = -2, 2 do
-		for dy = -2, 2 do
-			if dx ~= 0 or dy ~= 0 then
-				love.graphics.printf("GAME OVER", dx - W / 2, dy - 26, W, "center")
-			end
-		end
+	local y = top + 88
+	local pad = 22
+	UI.drawSectionLabel("active dice", right_x + pad, y, right_w - pad * 2, UI.colors.accent)
+	y = y + 24
+	local die_size = W < 1120 and 42 or 50
+	local dice_rows = drawDiceGrid(player.dice_pool or {}, right_x + pad, y, right_w - pad * 2, die_size, "A")
+	y = y + dice_rows * (die_size + 24) + 14
+
+	if #(player.dice_bench or {}) > 0 then
+		UI.drawSectionLabel("bench dice", right_x + pad, y, right_w - pad * 2, UI.colors.text_dark)
+		y = y + 22
+		local bench_size = math.max(30, die_size - 10)
+		local bench_rows = drawDiceGrid(player.dice_bench or {}, right_x + pad, y, right_w - pad * 2, bench_size, "B")
+		y = y + bench_rows * (bench_size + 24) + 14
 	end
 
-	love.graphics.setColor(0.9, 0.15, 0.15, title_anim.alpha)
-	love.graphics.printf("GAME OVER", -W / 2, -26, W, "center")
-	love.graphics.pop()
+	UI.drawRule(right_x + pad, y, right_w - pad * 2, 0.28)
+	y = y + 18
+	UI.drawSectionLabel("relics, die mods, stickers", right_x + pad, y, right_w - pad * 2, UI.colors.accent)
+	y = y + 24
 
-	local stats_y = H * 0.38
-	love.graphics.setFont(Fonts.get(22))
-
-	local sa1 = stats_anims[1]
-	if sa1.alpha > 0 then
-		local count_t = math.min(1, (time_elapsed - 1.1) / 0.5)
-		local display_round = math.floor(UI.lerp(0, player.round, math.max(0, count_t)))
-		love.graphics.setColor(1, 1, 1, sa1.alpha)
-		love.graphics.printf("Round Reached: " .. display_round, 0, stats_y + sa1.y_off, W, "center")
+	local item_names = {}
+	for _, item in ipairs(player.relic_loadout or player.items or {}) do
+		item_names[#item_names + 1] = item.name
 	end
-
-	local sa2 = stats_anims[2]
-	if sa2.alpha > 0 then
-		local count_t = math.min(1, (time_elapsed - 1.4) / 0.5)
-		local display_currency = math.floor(UI.lerp(0, player.currency, math.max(0, count_t)))
-		love.graphics.setColor(1, 1, 1, sa2.alpha)
-		local fc_font = love.graphics.getFont()
-		local fc_label = "Final Currency: "
-		local fc_amount = UI.abbreviate(display_currency)
-		local fc_cs = fc_font:getHeight() / CoinAnim.getHeight()
-		local fc_coin_w = CoinAnim.getWidth(fc_cs)
-		local fc_gap = math.max(1, math.floor(2 * fc_cs))
-		local fc_total_w = fc_font:getWidth(fc_label) + fc_coin_w + fc_gap + fc_font:getWidth(fc_amount)
-		local fc_x = (W - fc_total_w) / 2
-		local fc_y = stats_y + 36 + sa2.y_off
-		love.graphics.print(fc_label, fc_x, fc_y)
-		local fc_coin_x = fc_x + fc_font:getWidth(fc_label)
-		local fc_coin_y = fc_y + (fc_font:getHeight() - CoinAnim.getHeight(fc_cs)) / 2
-		love.graphics.setColor(1, 1, 1, sa2.alpha)
-		CoinAnim.drawStatic(fc_coin_x, fc_coin_y, fc_cs)
-		love.graphics.setColor(1, 1, 1, sa2.alpha)
-		love.graphics.print(fc_amount, fc_coin_x + fc_coin_w + fc_gap, fc_y)
-	end
-
-	local sa3 = stats_anims[3]
-	if sa3.alpha > 0 then
-		love.graphics.setColor(1, 1, 1, sa3.alpha)
-		love.graphics.printf("Dice Pool:", 0, stats_y + 72 + sa3.y_off, W, "center")
-	end
-
-	local sa4 = stats_anims[4]
-	if sa4.alpha > 0 then
-		local die_names = {}
-		for _, die in ipairs(player.dice_pool) do
-			table.insert(die_names, die.name)
-		end
-		love.graphics.setFont(Fonts.get(18))
-		love.graphics.setColor(UI.colors.text_dim[1], UI.colors.text_dim[2], UI.colors.text_dim[3], sa4.alpha)
-		love.graphics.printf(table.concat(die_names, ", "), W * 0.15, stats_y + 100 + sa4.y_off, W * 0.7, "center")
-	end
-
-	local sa5 = stats_anims[5]
-	if sa5 and sa5.alpha > 0 then
-		local item_names = {}
-		for _, item in ipairs(player.items) do
-			table.insert(item_names, item.name)
-		end
-		for di, die in ipairs(player.dice_pool) do
+	local function collectDieMods(prefix, dice)
+		for di, die in ipairs(dice or {}) do
 			for _, item in ipairs(die.items or {}) do
-				table.insert(item_names, "D" .. di .. ":" .. item.name)
+				item_names[#item_names + 1] = prefix .. di .. ": " .. item.name
+			end
+			for _, sticker in pairs(die.stickers or {}) do
+				if (sticker.stacks or 0) > 0 then
+					item_names[#item_names + 1] = prefix .. di .. ": " .. sticker.name .. " x" .. tostring(sticker.stacks)
+				end
 			end
 		end
-		if #item_names == 0 then
-			goto continue_stats
-		end
-		love.graphics.setFont(Fonts.get(18))
-		love.graphics.setColor(UI.colors.text_dim[1], UI.colors.text_dim[2], UI.colors.text_dim[3], sa5.alpha)
-		love.graphics.printf(
-			"Relics & Die Mods: " .. table.concat(item_names, ", "),
-			W * 0.15,
-			stats_y + 130 + sa5.y_off,
-			W * 0.7,
-			"center"
-		)
-		::continue_stats::
 	end
-
-	if seed_anim.alpha > 0 and player.seed and #player.seed > 0 then
-		love.graphics.setFont(Fonts.get(16))
-		love.graphics.setColor(
-			UI.colors.accent_dim[1],
-			UI.colors.accent_dim[2],
-			UI.colors.accent_dim[3],
-			seed_anim.alpha
-		)
-		love.graphics.printf("Seed: " .. player.seed, 0, stats_y + 170, W, "center")
-	end
-
-	local btn_w, btn_h = 260, 56
-	local ba1 = btn_anims[1]
-	if ba1.alpha > 0 then
-		self._retry_hovered = UI.drawButton(
-			"PLAY AGAIN",
-			(W - btn_w) / 2,
-			H * 0.78 + ba1.y_off,
-			btn_w,
-			btn_h,
-			{ font = Fonts.get(24), color = UI.colors.blue }
-		)
-		if go_focus == 1 then
-			UI.drawFocusRect((W - btn_w) / 2, H * 0.78 + ba1.y_off, btn_w, btn_h)
-		end
+	collectDieMods("A", player.dice_pool)
+	collectDieMods("B", player.dice_bench)
+	if #item_names == 0 then
+		love.graphics.setFont(Fonts.get(15))
+		UI.setColor(UI.colors.text_dark)
+		love.graphics.printf("No relics, die mods, or stickers this run.", right_x + pad, y, right_w - pad * 2, "left")
 	else
-		self._retry_hovered = false
+		love.graphics.setFont(Fonts.get(14))
+		UI.setColor(UI.colors.text_dim)
+		love.graphics.printf(table.concat(item_names, "  /  "), right_x + pad, y, right_w - pad * 2, "left")
 	end
 
-	local ba2 = btn_anims[2]
-	if ba2.alpha > 0 then
-		self._menu_hovered = UI.drawButton(
-			"MENU",
-			(W - btn_w) / 2,
-			H * 0.78 + 70 + ba2.y_off,
-			btn_w,
-			btn_h,
-			{ font = Fonts.get(24), color = UI.colors.panel_light, hover_color = UI.colors.panel_hover }
-		)
-		if go_focus == 2 then
-			UI.drawFocusRect((W - btn_w) / 2, H * 0.78 + 70 + ba2.y_off, btn_w, btn_h)
-		end
-	else
-		self._menu_hovered = false
+	local btn_w, btn_h = 210, 46
+	local btn_gap = 14
+	local total_w = btn_w * 2 + btn_gap
+	local btn_x = right_x + right_w - total_w - 22
+	local btn_y = top + content_h - 90
+
+	local ba1 = btn_anims[1] or { alpha = 1, y_off = 0 }
+	self._retry_hovered = UI.drawButton("Play again", btn_x, btn_y + ba1.y_off, btn_w, btn_h, {
+		font = Fonts.get(20),
+		color = UI.colors.green,
+		hover_color = UI.colors.green_light,
+	})
+	if go_focus == 1 then
+		UI.drawFocusRect(btn_x, btn_y + ba1.y_off, btn_w, btn_h, 5)
+	end
+
+	local ba2 = btn_anims[2] or { alpha = 1, y_off = 0 }
+	self._menu_hovered = UI.drawButton("Menu", btn_x + btn_w + btn_gap, btn_y + ba2.y_off, btn_w, btn_h, {
+		font = Fonts.get(20),
+		color = UI.colors.panel_light,
+		hover_color = UI.colors.panel_hover,
+	})
+	if go_focus == 2 then
+		UI.drawFocusRect(btn_x + btn_w + btn_gap, btn_y + ba2.y_off, btn_w, btn_h, 5)
 	end
 
 	love.graphics.pop()

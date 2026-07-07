@@ -1,6 +1,7 @@
 local Class = require("objects/class")
 local RNG = require("functions/rng")
 local Die = Class:extend()
+local unpackTable = table.unpack or unpack
 
 function Die:init(opts)
 	opts = opts or {}
@@ -131,7 +132,7 @@ function Die:clone()
 		upgrade_level = self.upgrade_level,
 		max_upgrade = self.max_upgrade,
 		die_type = self.die_type,
-		weights = { unpack(self.weights) },
+		weights = { unpackTable(self.weights) },
 		glow_color = self.glow_color,
 		items = copied_items,
 		stickers = self:getSerializedStickers(),

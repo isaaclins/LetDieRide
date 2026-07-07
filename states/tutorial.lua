@@ -19,11 +19,26 @@ local advance_delay = 0
 local steps = {}
 
 local function buildSteps(W, H)
+	local narrow = W < 1120
+	local gap = narrow and 12 or 18
+	local left_w = narrow and 218 or 252
+	local right_w = narrow and 224 or 252
+	local side_y = 94
+	local action_h = 116
+	local action_y = H - action_h
+	local center_x = 16 + left_w + gap
+	local center_w = W - center_x - right_w - gap - 16
+	local shop_margin = 18
+	local shop_gap = W < 1120 and 12 or 16
+	local shop_top = 178
+	local shop_bottom = 84
+	local shop_col_w = (W - shop_margin * 2 - shop_gap * 2) / 3
+
 	steps = {
 		-- 1: Welcome
 		{
-			title = "Welcome!",
-			body = "Let me show you how to play.\nThis will only take a minute!",
+			title = "Read the table from left to right.",
+			body = "The left rail answers whether this roll clears. The middle is your dice. The right rail is the hand table.",
 			highlight = nil,
 			wait_for = "click",
 			phase = "intro",
@@ -39,10 +54,10 @@ local function buildSteps(W, H)
 		},
 		-- 3: Target score
 		{
-			title = "Your Target",
-			body = "Each round you need to beat a TARGET score.\nIf you don't reach it, it's game over!",
+			title = "Target first.",
+			body = "This is the number your score must beat. The top bar keeps round, target, rerolls, and chips visible.",
 			highlight = function()
-				return { x = 10, y = 10, w = W - 20, h = 50 }
+				return { x = 12, y = 12, w = W - 24, h = 64 }
 			end,
 			wait_for = "click",
 			phase = "round",
@@ -50,9 +65,9 @@ local function buildSteps(W, H)
 		-- 4: Rerolls
 		{
 			title = "Rerolls",
-			body = "You get 3 rerolls per round.\nUse them wisely to improve your dice!",
+			body = "Rerolls live in the top bar and on the action button. Use them to reshape the hand before scoring.",
 			highlight = function()
-				return { x = W * 0.55, y = 10, w = W * 0.25, h = 50 }
+				return { x = W * 0.66, y = 12, w = W * 0.18, h = 64 }
 			end,
 			wait_for = "click",
 			phase = "round",
@@ -60,77 +75,75 @@ local function buildSteps(W, H)
 		-- 5: Dice
 		{
 			title = "Your Dice",
-			body = "These are your dice! Together they form a 'hand' - like poker, but with dice.\nThe better your hand, the more points you score.",
+			body = "The dice sit in the center because this is where you make the round. Pink outlines show the dice currently scoring.",
 			highlight = function()
-				return { x = 240, y = H * 0.2, w = W - 480, h = H * 0.35 }
+				return { x = center_x, y = side_y + 60, w = center_w, h = math.max(160, action_y - side_y - 86) }
 			end,
 			wait_for = "click",
 			phase = "round",
 		},
 		-- 6: Hand reference
 		{
-			title = "Hand Reference",
-			body = "This panel shows all the hands you can make.\nHigher hands on the list are worth more points!",
+			title = "Hand reference",
+			body = "Players check the right rail when they ask, \"what hand do I have?\" Active hands highlight as the dice change.",
 			highlight = function()
-				return { x = W - 230, y = 70, w = 220, h = H * 0.5 }
+				return { x = W - right_w - 16, y = side_y, w = right_w, h = math.max(280, H - side_y - action_h - 16) }
 			end,
 			wait_for = "click",
 			phase = "round",
 		},
 		-- 7: Score preview
 		{
-			title = "Score Preview",
-			body = "This shows your current hand and estimated score.\nIt updates live as you lock and unlock dice!",
+			title = "Can this roll clear?",
+			body = "The left rail answers the main question immediately: current score, needed target, progress, and the score plan.",
 			highlight = function()
-				return { x = 10, y = 70, w = 220, h = 190 }
+				return { x = 16, y = side_y, w = left_w, h = math.max(280, H - side_y - action_h - 16) }
 			end,
 			wait_for = "click",
 			phase = "round",
 		},
 		-- 8: Lock a die
 		{
-			title = "Lock a Die!",
-			body = "Click on any die to LOCK it.\nLocked dice keep their value when you reroll.\nTry it now!",
+			title = "Lock a die.",
+			body = "Click a die to lock it. Locked dice keep their value when you reroll the rest.",
 			highlight = function()
-				return { x = 240, y = H * 0.2, w = W - 480, h = H * 0.35 }
+				return { x = center_x, y = side_y + 60, w = center_w, h = math.max(160, action_y - side_y - 86) }
 			end,
 			wait_for = "action:lock",
 			phase = "round",
-			arrow_text = "Lock a die to continue",
+			arrow_text = "Lock a die",
 		},
 		-- 9: Reroll
 		{
-			title = "Now Reroll!",
-			body = "Hit the REROLL button below.\nYour unlocked dice will get brand new values,\nbut your locked ones stay safe!",
+			title = "Reroll the rest.",
+			body = "The left action spends one reroll. Locked dice stay still; unlocked dice roll again.",
 			highlight = function()
-				local btn_w = 180
-				return { x = W / 2 - btn_w - 20, y = H * 0.72, w = btn_w, h = 48 }
+				return { x = center_x, y = action_y + 22, w = center_w / 2 - 10, h = 58 }
 			end,
 			wait_for = "action:reroll",
 			phase = "round",
-			arrow_text = "Click REROLL to continue",
+			arrow_text = "Click Reroll",
 		},
 		-- 10: After reroll
 		{
-			title = "Nice!",
-			body = "See how your locked dice stayed the same?\nYou can keep locking and rerolling to build a better hand.\nWhen you're happy, it's time to score!",
+			title = "The plan updates.",
+			body = "After every roll, the left rail recalculates the best score path. Keep shaping until the rail says it clears.",
 			highlight = function()
-				return { x = 240, y = H * 0.2, w = W - 480, h = H * 0.35 }
+				return { x = 16, y = side_y, w = left_w, h = math.max(280, H - side_y - action_h - 16) }
 			end,
 			wait_for = "click",
 			phase = "round",
 		},
 		-- 11: Score button
 		{
-			title = "Score Your Hand!",
-			body = "Click SCORE to submit your hand and see if you beat the target!",
+			title = "Score when it clears.",
+			body = "The right action submits the hand. If the score beats the target, you earn chips and visit the shop.",
 			highlight = function()
-				local btn_w = 180
-				return { x = W / 2 + 20, y = H * 0.72, w = btn_w, h = 48 }
+				return { x = center_x + center_w / 2 + 10, y = action_y + 22, w = center_w / 2 - 10, h = 58 }
 			end,
 			wait_for = "action:score",
 			phase = "round",
-			arrow_text = "Click SCORE to continue",
+			arrow_text = "Click Score",
 		},
 		-- 12: Wait for scoring animation
 		{
@@ -143,54 +156,51 @@ local function buildSteps(W, H)
 		},
 		-- 13: Score result
 		{
-			title = "You Did It!",
-			body = "You beat the target! Great job!\nEach round, the target gets harder.\nClick the CONTINUE button to visit the shop!",
+			title = "The result explains the payout.",
+			body = "The score panel shows the scoring hand, target result, and chip breakdown before you continue.",
 			highlight = function()
-				local panel_w = 420
+				local panel_w = math.min(520, W - 80)
 				local px = (W - panel_w) / 2
-				return { x = px - 10, y = H * 0.18 - 10, w = panel_w + 20, h = 340 }
+				return { x = px - 10, y = H * 0.12 - 10, w = panel_w + 20, h = 380 }
 			end,
 			wait_for = "state:shop",
 			phase = "round",
-			arrow_text = "Click CONTINUE below to proceed",
+			arrow_text = "Continue to the shop",
 		},
 		-- 15: Shop - hand upgrades
 		{
-			title = "Hand Upgrades",
-			body = "Spend your money to UPGRADE hands.\nThis boosts their base score and multiplier.\nYour first pick each shop visit is FREE!",
+			title = "Change dice.",
+			body = "The left shop column answers, \"which die would solve this faster?\" Your first die or hand upgrade is free.",
 			highlight = function()
-				local section_w = W / 3 - 30
-				return { x = 20, y = 160, w = section_w, h = H - 250 }
+				return { x = shop_margin, y = shop_top, w = shop_col_w, h = H - shop_top - shop_bottom }
 			end,
 			wait_for = "click",
 			phase = "shop",
 		},
 		-- 16: Shop - dice
 		{
-			title = "Special Dice",
-			body = "Buy special dice with unique abilities!\nThey replace one of your current dice.\nEach type has a different power.",
+			title = "Add powers.",
+			body = "The middle column is for relics and stickers. Relics stay with you; stickers attach to a chosen die.",
 			highlight = function()
-				local section_w = W / 3 - 30
-				return { x = W / 3 + 5, y = 160, w = section_w, h = H - 250 }
+				return { x = shop_margin + shop_col_w + shop_gap, y = shop_top, w = shop_col_w, h = H - shop_top - shop_bottom }
 			end,
 			wait_for = "click",
 			phase = "shop",
 		},
 		-- 17: Shop - items
 		{
-			title = "Items",
-			body = "Items give you passive bonuses every round.\nExtra rerolls, bonus points, multiplier boosts...\nCollect them to get stronger!",
+			title = "Raise scoring.",
+			body = "The right column upgrades the hands you already make. This is the fastest route when a hand keeps appearing.",
 			highlight = function()
-				local section_w = W / 3 - 30
-				return { x = 2 * W / 3 + 10, y = 160, w = section_w, h = H - 250 }
+				return { x = shop_margin + (shop_col_w + shop_gap) * 2, y = shop_top, w = shop_col_w, h = H - shop_top - shop_bottom }
 			end,
 			wait_for = "click",
 			phase = "shop",
 		},
 		-- 18: Shop - extra die
 		{
-			title = "Extra Dice",
-			body = "See the '+' slot? Buy extra dice to grow your pool!\nWith 6+ dice you unlock powerful new hands\nlike Full Run and Three Pairs.",
+			title = "Grow the pool.",
+			body = "The dice shelf shows your build at all times. The plus slot buys another die when you have room.",
 			highlight = function()
 				local count = 5
 				local max_total = W * 0.7
@@ -206,20 +216,20 @@ local function buildSteps(W, H)
 		},
 		-- 19: Shop - continue
 		{
-			title = "Continue!",
-			body = "When you're done shopping, hit CONTINUE\nto start the next round.\nGo ahead and click it now!",
+			title = "Leave when the build is better.",
+			body = "When the next target feels covered, start the next round from the bottom action.",
 			highlight = function()
 				local btn_w = 220
-				return { x = (W - btn_w) / 2, y = H - 70, w = btn_w, h = 52 }
+				return { x = (W - btn_w) / 2, y = H - 70, w = btn_w, h = 54 }
 			end,
 			wait_for = "action:continue",
 			phase = "shop",
-			arrow_text = "Click CONTINUE to finish",
+			arrow_text = "Click Next round",
 		},
 		-- 20: Done
 		{
-			title = "You're Ready!",
-			body = "That's everything you need to know!\nStart a New Game to play for real.\nGood luck, and have fun!",
+			title = "You know where to look.",
+			body = "Left asks if the roll clears. Center changes the dice. Right explains hands. Shop choices follow the same logic.",
 			highlight = nil,
 			wait_for = "click",
 			phase = "outro",

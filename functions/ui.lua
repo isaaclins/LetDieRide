@@ -2,37 +2,40 @@ local UI = {}
 local StickerAssets = require("functions/sticker_assets")
 
 UI.colors = {
-	bg = { 0.06, 0.06, 0.12, 1 },
-	panel = { 0.11, 0.11, 0.20, 1 },
-	panel_light = { 0.16, 0.16, 0.28, 1 },
-	panel_hover = { 0.20, 0.20, 0.34, 1 },
-	accent = { 1.00, 0.84, 0.00, 1 },
-	accent_dim = { 0.80, 0.65, 0.00, 1 },
-	accent_soft = { 1.00, 0.92, 0.55, 1 },
-	gold_glow = { 1.00, 0.90, 0.40, 0.35 },
-	green = { 0.20, 0.78, 0.40, 1 },
-	green_light = { 0.30, 0.90, 0.50, 1 },
-	red = { 0.90, 0.22, 0.22, 1 },
-	red_flash = { 1.00, 0.30, 0.30, 0.6 },
-	blue = { 0.30, 0.50, 0.90, 1 },
-	blue_hover = { 0.40, 0.60, 1.00, 1 },
-	purple = { 0.58, 0.30, 0.85, 1 },
-	purple_dim = { 0.40, 0.20, 0.60, 1 },
-	orange = { 0.95, 0.60, 0.15, 1 },
-	orange_dim = { 0.75, 0.45, 0.10, 1 },
-	text = { 1.00, 1.00, 1.00, 1 },
-	text_dim = { 0.55, 0.55, 0.65, 1 },
-	text_dark = { 0.30, 0.30, 0.40, 1 },
+	bg = { 0.055, 0.064, 0.070, 1 },
+	bg_alt = { 0.075, 0.092, 0.088, 1 },
+	felt = { 0.075, 0.145, 0.118, 1 },
+	panel = { 0.125, 0.138, 0.150, 1 },
+	panel_light = { 0.190, 0.205, 0.218, 1 },
+	panel_hover = { 0.235, 0.255, 0.262, 1 },
+	panel_deep = { 0.085, 0.097, 0.105, 1 },
+	accent = { 0.92, 0.70, 0.30, 1 },
+	accent_dim = { 0.63, 0.48, 0.24, 1 },
+	accent_soft = { 0.98, 0.84, 0.53, 1 },
+	gold_glow = { 0.92, 0.70, 0.30, 0.25 },
+	green = { 0.23, 0.68, 0.46, 1 },
+	green_light = { 0.35, 0.78, 0.55, 1 },
+	red = { 0.78, 0.24, 0.22, 1 },
+	red_flash = { 0.92, 0.30, 0.25, 0.6 },
+	blue = { 0.28, 0.56, 0.68, 1 },
+	blue_hover = { 0.38, 0.66, 0.78, 1 },
+	purple = { 0.56, 0.42, 0.68, 1 },
+	purple_dim = { 0.36, 0.28, 0.45, 1 },
+	orange = { 0.84, 0.49, 0.23, 1 },
+	orange_dim = { 0.62, 0.36, 0.20, 1 },
+	text = { 0.94, 0.92, 0.86, 1 },
+	text_dim = { 0.74, 0.75, 0.70, 1 },
+	text_dark = { 0.52, 0.55, 0.52, 1 },
 	die_white = { 0.95, 0.93, 0.88, 1 },
-	die_black = { 0.15, 0.15, 0.15, 1 },
-	die_blue = { 0.20, 0.40, 0.85, 1 },
-	die_green = { 0.15, 0.65, 0.30, 1 },
-	die_red = { 0.85, 0.20, 0.20, 1 },
-	locked_tint = { 0.85, 0.15, 0.15, 0.35 },
-	free_badge = { 0.15, 0.75, 0.30, 1 },
-	item_scope_relic = { 0.95, 0.72, 0.20, 1 },
-	item_scope_diemod = { 0.35, 0.78, 0.98, 1 },
-	shadow = { 0.00, 0.00, 0.00, 0.40 },
+	die_black = { 0.12, 0.13, 0.13, 1 },
+	die_blue = { 0.18, 0.42, 0.72, 1 },
+	die_green = { 0.16, 0.58, 0.38, 1 },
+	die_red = { 0.72, 0.22, 0.21, 1 },
+	locked_tint = { 0.78, 0.24, 0.22, 0.35 },
+	free_badge = { 0.20, 0.63, 0.39, 1 },
+	item_scope_relic = { 0.90, 0.62, 0.28, 1 },
+	item_scope_diemod = { 0.32, 0.66, 0.72, 1 },
+	shadow = { 0.00, 0.00, 0.00, 0.32 },
 }
 
 local dot_positions = {
@@ -99,17 +102,17 @@ end
 
 function UI.drawShadow(x, y, w, h, r, offset)
 	offset = offset or 4
-	love.graphics.setColor(0, 0, 0, 0.25)
-	UI.roundRect("fill", x + offset + 2, y + offset + 2, w, h, r or 8)
-	love.graphics.setColor(0, 0, 0, 0.40)
-	UI.roundRect("fill", x + offset, y + offset, w, h, r or 8)
+	love.graphics.setColor(0, 0, 0, 0.18)
+	UI.roundRect("fill", x + offset + 1, y + offset + 2, w, h, r or 6)
+	love.graphics.setColor(0, 0, 0, 0.28)
+	UI.roundRect("fill", x + offset * 0.5, y + offset, w, h, r or 6)
 end
 
 function UI.drawButton(text, x, y, w, h, opts)
 	opts = opts or {}
 	local mx, my = love.mouse.getPosition()
 	local hovered = mx >= x and mx <= x + w and my >= y and my <= y + h
-	local r = opts.radius or 8
+	local r = opts.radius or 6
 	local font = opts.font or love.graphics.getFont()
 
 	local btn_key = text .. tostring(x) .. tostring(y)
@@ -127,7 +130,7 @@ function UI.drawButton(text, x, y, w, h, opts)
 	elseif hovered and love.mouse.isDown(1) then
 		target_scale = 0.97
 	elseif hovered then
-		target_scale = 1.04
+		target_scale = 1.02
 	end
 	ba.scale = ba.scale + (target_scale - ba.scale) * math.min(1, 14 * (love.timer.getDelta()))
 
@@ -149,8 +152,8 @@ function UI.drawButton(text, x, y, w, h, opts)
 	end
 	UI.roundRect("fill", sx, sy, sw, sh, r)
 
-	love.graphics.setColor(1, 1, 1, 0.06 * ba.hover_t)
-	UI.roundRect("fill", sx, sy, sw, sh * 0.5, r)
+	love.graphics.setColor(1, 1, 1, 0.035 * ba.hover_t)
+	UI.roundRect("fill", sx, sy, sw, math.max(2, sh * 0.42), r)
 
 	if opts.disabled then
 		UI.setColor(UI.colors.text_dark)
@@ -441,14 +444,14 @@ end
 
 function UI.drawPanel(x, y, w, h, opts)
 	opts = opts or {}
-	local r = opts.radius or 10
+	local r = opts.radius or 6
 
 	UI.drawShadow(x, y, w, h, r)
 	UI.setColor(opts.color or UI.colors.panel)
 	UI.roundRect("fill", x, y, w, h, r)
 
-	love.graphics.setColor(1, 1, 1, 0.04)
-	UI.roundRect("fill", x + 1, y + 1, w - 2, 2, r)
+	love.graphics.setColor(1, 1, 1, 0.035)
+	UI.roundRect("fill", x + 1, y + 1, w - 2, math.min(24, h * 0.18), r)
 
 	if opts.border then
 		love.graphics.setLineWidth(opts.border_width or 2)
@@ -496,6 +499,166 @@ function UI.drawGlow(x, y, w, h, color, intensity)
 		love.graphics.setColor(c[1], c[2], c[3], a)
 		UI.roundRect("fill", x - i * 4, y - i * 4, w + i * 8, h + i * 8, 12 + i * 2)
 	end
+end
+
+function UI.drawBackdrop()
+	local W, H = love.graphics.getDimensions()
+	UI.setColor(UI.colors.bg)
+	love.graphics.rectangle("fill", 0, 0, W, H)
+
+	love.graphics.setColor(UI.colors.felt[1], UI.colors.felt[2], UI.colors.felt[3], 0.58)
+	love.graphics.rectangle("fill", 0, 0, W, H)
+
+	love.graphics.setColor(UI.colors.accent[1], UI.colors.accent[2], UI.colors.accent[3], 0.055)
+	love.graphics.circle("fill", W * 0.18, H * 0.20, math.max(W, H) * 0.34)
+	love.graphics.setColor(UI.colors.blue[1], UI.colors.blue[2], UI.colors.blue[3], 0.045)
+	love.graphics.circle("fill", W * 0.84, H * 0.78, math.max(W, H) * 0.40)
+
+	love.graphics.setColor(1, 1, 1, 0.026)
+	local step = 28
+	for x = -step, W + step, step do
+		love.graphics.line(x, 0, x - H * 0.22, H)
+	end
+end
+
+function UI.drawSectionLabel(text, x, y, w, color)
+	local Fonts = require("functions/fonts")
+	local font = Fonts.get(11)
+	local prev = love.graphics.getFont()
+	love.graphics.setFont(font)
+	UI.setColor(color or UI.colors.accent)
+	love.graphics.printf(text, x, y, w, "left")
+	love.graphics.setFont(prev)
+end
+
+function UI.drawRule(x, y, w, alpha)
+	love.graphics.setColor(UI.colors.text_dark[1], UI.colors.text_dark[2], UI.colors.text_dark[3], alpha or 0.45)
+	love.graphics.line(x, y, x + w, y)
+end
+
+function UI.drawMetric(label, value, x, y, w, h, opts)
+	opts = opts or {}
+	local Fonts = require("functions/fonts")
+	local bg = opts.color or UI.colors.panel_deep
+	love.graphics.setColor(bg[1], bg[2], bg[3], opts.alpha or (bg[4] or 1))
+	UI.roundRect("fill", x, y, w, h, opts.radius or 5)
+
+	love.graphics.setFont(opts.label_font or Fonts.get(10))
+	UI.setColor(opts.label_color or UI.colors.text_dark)
+	love.graphics.printf(label, x + 8, y + 6, w - 16, "left")
+
+	love.graphics.setFont(opts.value_font or Fonts.get(20))
+	UI.setColor(opts.value_color or UI.colors.text)
+	love.graphics.printf(tostring(value), x + 8, y + h - (opts.value_font or Fonts.get(20)):getHeight() - 7, w - 16, "left")
+end
+
+function UI.drawProgressBar(x, y, w, h, pct, opts)
+	opts = opts or {}
+	local r = opts.radius or math.floor(h / 2)
+	pct = UI.clamp(pct or 0, 0, 1)
+	UI.setColor(opts.track_color or UI.colors.panel_deep)
+	UI.roundRect("fill", x, y, w, h, r)
+	if pct > 0 then
+		UI.setColor(opts.fill_color or UI.colors.accent)
+		UI.roundRect("fill", x, y, math.max(h, w * pct), h, r)
+	end
+end
+
+function UI.drawScrim(alpha)
+	local W, H = love.graphics.getDimensions()
+	love.graphics.setColor(0, 0, 0, alpha or 0.68)
+	love.graphics.rectangle("fill", 0, 0, W, H)
+end
+
+function UI.drawModalPanel(x, y, w, h, opts)
+	opts = opts or {}
+	UI.drawPanel(x, y, w, h, {
+		color = opts.color or UI.colors.panel,
+		border = opts.border or UI.colors.accent_dim,
+		border_width = opts.border_width or 1,
+		radius = opts.radius or 7,
+	})
+	if opts.label or opts.title then
+		local Fonts = require("functions/fonts")
+		local pad = opts.pad or 18
+		if opts.label then
+			love.graphics.setFont(opts.label_font or Fonts.get(11))
+			UI.setColor(opts.label_color or UI.colors.accent)
+			love.graphics.printf(opts.label, x + pad, y + 14, w - pad * 2, "left")
+		end
+		if opts.title then
+			love.graphics.setFont(opts.title_font or Fonts.get(30))
+			UI.setColor(opts.title_color or UI.colors.text)
+			love.graphics.printf(opts.title, x + pad, y + (opts.label and 30 or 18), w - pad * 2, "left")
+		end
+		if opts.rule ~= false then
+			local rule_y = y + (opts.rule_y or (opts.label and 68 or 56))
+			UI.drawRule(x + pad, rule_y, w - pad * 2, 0.28)
+		end
+	end
+end
+
+function UI.drawRow(x, y, w, h, opts)
+	opts = opts or {}
+	local hovered = false
+	if opts.hover ~= false then
+		local mx, my = love.mouse.getPosition()
+		hovered = UI.pointInRect(mx, my, x, y, w, h)
+	end
+	local color = opts.color or (hovered and UI.colors.panel_hover or UI.colors.panel_light)
+	love.graphics.setColor(color[1], color[2], color[3], opts.alpha or (color[4] or 1))
+	UI.roundRect("fill", x, y, w, h, opts.radius or 5)
+	if opts.border then
+		love.graphics.setLineWidth(opts.border_width or 1)
+		UI.setColor(opts.border)
+		UI.roundRect("line", x, y, w, h, opts.radius or 5)
+		love.graphics.setLineWidth(1)
+	end
+	return hovered
+end
+
+function UI.drawTextField(text, x, y, w, h, opts)
+	opts = opts or {}
+	local Fonts = require("functions/fonts")
+	local editing = opts.editing
+	local hovered = UI.pointInRect(love.mouse.getX(), love.mouse.getY(), x, y, w, h)
+	UI.drawRow(x, y, w, h, {
+		color = editing and UI.colors.panel_deep or (hovered and UI.colors.panel_hover or UI.colors.panel_light),
+		border = editing and UI.colors.accent or UI.colors.panel_light,
+		border_width = editing and 2 or 1,
+		radius = opts.radius or 5,
+		hover = false,
+	})
+	love.graphics.setFont(opts.font or Fonts.get(14))
+	UI.setColor((text and #tostring(text) > 0) and UI.colors.text or UI.colors.text_dark)
+	love.graphics.printf(text or "", x + 10, y + (h - love.graphics.getFont():getHeight()) / 2, w - 20, opts.align or "left")
+	return hovered
+end
+
+function UI.drawSwitch(x, y, value, opts)
+	opts = opts or {}
+	local w = opts.w or 46
+	local h = opts.h or 24
+	local r = h / 2
+	local on = value == true
+	local track = on and (opts.on_color or UI.colors.green) or (opts.off_color or UI.colors.panel_light)
+	UI.setColor(track)
+	UI.roundRect("fill", x, y, w, h, r)
+	love.graphics.setColor(1, 1, 1, on and 0.10 or 0.04)
+	UI.roundRect("fill", x + 1, y + 1, w - 2, h * 0.45, r)
+	local knob = h - 6
+	local kx = on and (x + w - knob - 3) or (x + 3)
+	love.graphics.setColor(0.94, 0.92, 0.86, 1)
+	love.graphics.circle("fill", kx + knob / 2, y + h / 2, knob / 2)
+	return { x = x, y = y, w = w, h = h }
+end
+
+function UI.drawKeyHint(text, x, y, w, opts)
+	opts = opts or {}
+	local Fonts = require("functions/fonts")
+	love.graphics.setFont(opts.font or Fonts.get(12))
+	UI.setColor(opts.color or UI.colors.text_dark)
+	love.graphics.printf(text, x, y, w, opts.align or "center")
 end
 
 function UI.drawVignette()
@@ -554,7 +717,7 @@ function UI.drawTutorialPanel(x, y, w, title, body, opts)
 	local Fonts = require("functions/fonts")
 	local title_font = opts.title_font or Fonts.get(20)
 	local body_font = opts.body_font or Fonts.get(15)
-	local pad = 14
+	local pad = 16
 	local arrow_text = opts.arrow_text or "Click to continue"
 
 	local _, title_wraps = title_font:getWrap(title, w - pad * 2)
@@ -564,17 +727,17 @@ function UI.drawTutorialPanel(x, y, w, title, body, opts)
 
 	local arrow_font = Fonts.get(12)
 	local arrow_h = arrow_font:getHeight() + 8
-	local h = pad + title_h + 8 + body_h + 8 + arrow_h + pad
+	local h = pad + 12 + title_h + 8 + body_h + 10 + arrow_h + pad
 
-	UI.drawPanel(x, y, w, h, { border = UI.colors.accent, border_width = 2 })
+	UI.drawModalPanel(x, y, w, h, { label = "learn", border = UI.colors.accent_dim, border_width = 1, rule = false })
 
 	love.graphics.setFont(title_font)
 	UI.setColor(UI.colors.accent)
-	love.graphics.printf(title, x + pad, y + pad, w - pad * 2, "left")
+	love.graphics.printf(title, x + pad, y + pad + 12, w - pad * 2, "left")
 
 	love.graphics.setFont(body_font)
 	UI.setColor(UI.colors.text)
-	love.graphics.printf(body, x + pad, y + pad + title_h + 8, w - pad * 2, "left")
+	love.graphics.printf(body, x + pad, y + pad + 12 + title_h + 8, w - pad * 2, "left")
 
 	love.graphics.setFont(arrow_font)
 	local t = love.timer.getTime()

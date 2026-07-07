@@ -90,7 +90,8 @@ LÖVE2D's `RandomGenerator:getState()` returns an opaque string that fully captu
 
 Saves are written to `savedata.lua` in LÖVE2D's save directory (`love.filesystem.getSaveDirectory()`). The save identity is `letdieride`, so saves go to:
 
-- **macOS:** `~/Library/Application Support/LOVE/letdieride/savedata.lua`
+- **macOS source run (`love .`):** `~/Library/Application Support/LOVE/letdieride/savedata.lua`
+- **macOS packaged app:** `~/Library/Application Support/letdieride/savedata.lua`
 - **Windows:** `%APPDATA%\LOVE\letdieride\savedata.lua`
 - **Linux:** `~/.local/share/love/letdieride/savedata.lua`
 
@@ -115,25 +116,68 @@ The save file is a `return { ... }` statement that can be loaded via `love.files
 
 ```lua
 return {
-    save_version = 1,
+    version = 9,
     state = "round",          -- or "shop"
     seed = "ABCD1234",
     rng_state = "...",         -- opaque RNG state string
     round = 5,
     currency = 42,
     base_rerolls = 3,
-    dice = {
+    dice_pool = {
         { name = "Heavy Die", color = "blue", die_type = "heavy",
           value = 4, weights = {0, 0, 1, 1, 1, 1},
-          glow_color = {0.2, 0.25, 0.7, 0.6}, sort_order = 1,
-          upgrade_level = 1 },
-        -- ... more dice
+          glow_color = {0.2, 0.25, 0.7, 0.6}, _sort_order = 1,
+          upgrade_level = 1, stickers = {} },
+        -- active dice
+    },
+    dice_bench = {
+        -- benched dice, same shape as active dice
     },
     hands = {
-        { name = "Pair", base_score = 13, multiplier = 2.0, upgrade_level = 1 },
-        -- ... all 17 hands
+        { name = "Pair", base_score = 15, multiplier = 2.1,
+          upgrade_level = 1, branch_id = "steady" },
+        -- all hand templates
     },
-    items = { "Lucky Penny", "Even Steven" },  -- item names only
+    known_hand_names = { "High Roll", "Pair" },
+    active_hand_names = { "High Roll", "Pair" },
+    relic_shelf_names = { "Calm Core", "Sticker Album" },
+    relic_loadout_names = { "Calm Core" },
+    boosts = {
+        { id = "free_spin", name = "Free Spin", state = {} },
+    },
+    boss_context = {
+        round_target = 102,
+        collector_active = true,
+        suppress_abilities = false,
+        boss_locked_indices = {},
+    },
+    round_state = {
+        sub_state = "scoring",
+        round_score = 138,
+        round_target = 102,
+        currency_earned = 18,
+        currency_breakdown = {
+            { label = "Round reward", amount = 10 },
+            { label = "Over target", amount = 8 },
+        },
+    },
+    shop_state = {
+        route = "training",
+        route_board_open = false,
+        offers = {
+            dice = {
+                { die_type = "heavy", name = "Heavy Die", cost = 8 },
+            },
+            items = {
+                { kind = "sticker", id = "odd_todd", name = "Odd Todd", cost = 8 },
+                { kind = "boost", id = "free_spin", name = "Free Spin", cost = 6 },
+                { kind = "item", name = "Calm Core", cost = 16 },
+            },
+            hands = {
+                { name = "Pair", cost = 5 },
+            },
+        },
+    },
 }
 ```
 
@@ -142,11 +186,14 @@ return {
 On load:
 1. Parse the save file via `love.filesystem.load()`
 2. Reconstruct the Player object from saved stats
-3. Recreate dice from templates (matching by `die_type`), applying saved weights, value, glow, and upgrade level
-4. Recreate hands from templates, applying saved base_score, multiplier, and upgrade_level
-5. Recreate items from templates by name (abilities are re-attached from `content/items.lua`)
-6. Restore the RNG state for deterministic continuation
-7. Initialize the appropriate game state (round or shop)
+3. Recreate active and benched dice from templates, applying saved value, glow, sort order, items, and stickers
+4. Recreate hands from templates, applying upgrade level and branch id
+5. Restore known/active hand playbook state
+6. Recreate relic shelf/loadout and boosts from content templates
+7. Restore the RNG state for deterministic continuation
+8. Restore in-round boss context, including any locked round target
+9. Restore stable round sub-state/result data when loading mid-round
+10. Initialize the appropriate game state (round or shop)
 
 ### Auto-Save Triggers
 
@@ -163,6 +210,8 @@ The game auto-saves at these points:
 Saves are deleted when:
 - Starting a new game (`initNewGame`)
 - Game over (the run is lost)
+
+Opening the tutorial starts an isolated tutorial run and preserves any existing real saved run.
 
 ---
 
