@@ -4,13 +4,6 @@
 
 Built with [LÖVE2D](https://love2d.org/) (v11.5)
 
-<!-- Add your own screenshots here: place images in docs/screenshots/ -->
-<!-- Recommended: title.png, gameplay.png, shop.png, gameover.png -->
-
-![Title Screen](docs/screenshots/title.png)
-![Gameplay](docs/screenshots/gameplay.png)
-![Shop](docs/screenshots/shop.png)
-
 ---
 
 ## What Is This?
@@ -287,25 +280,12 @@ Detailed documentation on game algorithms and systems lives in [`docs/`](docs/):
 
 ---
 
-## Adding Screenshots
+## Screenshots
 
-Place screenshots in `docs/screenshots/` and they'll appear in this README:
 
-```
-docs/screenshots/title.png      # Title screen
-docs/screenshots/gameplay.png   # Mid-round gameplay
-docs/screenshots/shop.png       # Shop screen
-docs/screenshots/gameover.png   # Game over screen (optional)
-```
-
-To capture screenshots in LÖVE2D, add this to any state's draw function:
-
-```lua
-if love.keyboard.isDown("f12") then
-    love.graphics.captureScreenshot("screenshot.png")
-end
-```
-
+![Title Screen](docs/screenshots/title.png)
+![Gameplay](docs/screenshots/gameplay.png)
+![Shop](docs/screenshots/shop.png)
 ---
 
 ## License
